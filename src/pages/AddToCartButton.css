@@ -1,0 +1,158 @@
+/* The "Add" button on the menu page, in the same cartoon style as the header.
+   The colours are copied here because --header-ink / --header-red only exist inside .header. */
+
+.add-to-cart {
+  --add-ink: #3a1a12;
+  --add-red: #e02f3c;
+  --add-yellow: #ffcb45;
+
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+
+/* ---------- The button ---------- */
+
+.add-btn {
+  position: relative;          /* the "+1" bubble is placed relative to the button */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 14px 2px 4px;
+  border: 3px solid var(--add-ink);
+  border-radius: 999px;
+  background: var(--add-red);
+  box-shadow: 3px 3px 0 var(--add-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 1.5px 1.5px 0 var(--add-ink);
+  cursor: pointer;
+  transform: rotate(-2deg);
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.add-btn-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid var(--add-ink);
+  background: var(--add-yellow);
+  color: var(--add-ink);
+  font-size: 1.05rem;
+  line-height: 1;
+  text-shadow: none;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Hover: lift and tilt the other way, the "+" spins */
+.add-btn:hover:not(:disabled) {
+  transform: translate(-1px, -2px) rotate(2deg) scale(1.06);
+  box-shadow: 5px 5px 0 var(--add-ink);
+  background: #f03b48;
+}
+
+.add-btn:hover:not(:disabled) .add-btn-icon {
+  transform: rotate(180deg) scale(1.15);
+}
+
+/* Click: squish down into the shadow */
+.add-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--add-ink);
+  transition-duration: 0.05s;
+}
+
+.add-btn:focus-visible {
+  outline: 3px dashed var(--add-red);
+  outline-offset: 3px;
+}
+
+.add-btn:disabled {
+  cursor: default;
+}
+
+/* While the request runs: the "+" keeps spinning */
+.add-btn[data-busy] .add-btn-icon {
+  animation: add-btn-spin 0.6s linear infinite;
+}
+
+/* At the limit (50): flat and grey */
+.add-btn:disabled:not([data-busy]) {
+  background: #d9cfc4;
+  box-shadow: 1px 1px 0 var(--add-ink);
+  transform: none;
+}
+
+/* ---------- "+1" bubble after each successful add ---------- */
+
+.add-btn-pop {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  color: var(--add-red);
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-shadow:
+    -1.5px -1.5px 0 var(--add-ink),
+    1.5px -1.5px 0 var(--add-ink),
+    -1.5px 1.5px 0 var(--add-ink),
+    1.5px 1.5px 0 var(--add-ink);
+  pointer-events: none;
+  animation: add-btn-pop 0.7s ease-out forwards;
+}
+
+/* ---------- "In cart: 2" and the error ---------- */
+
+.add-btn-count {
+  padding: 0 9px;
+  border: 2px solid var(--add-ink);
+  border-radius: 999px;
+  background: var(--add-yellow);
+  color: var(--add-ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  transform: rotate(3deg);
+}
+
+.add-btn-error {
+  color: #b81f2b;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes add-btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes add-btn-pop {
+  0%   { opacity: 0; transform: translateY(4px) scale(0.6); }
+  25%  { opacity: 1; transform: translateY(-6px) scale(1.25) rotate(-8deg); }
+  100% { opacity: 0; transform: translateY(-28px) scale(1) rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-btn,
+  .add-btn-icon {
+    transition: none;
+  }
+
+  .add-btn[data-busy] .add-btn-icon,
+  .add-btn-pop {
+    animation: none;
+  }
+
+  .add-btn-pop {
+    display: none;
+  }
+}

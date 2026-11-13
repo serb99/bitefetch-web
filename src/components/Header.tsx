@@ -3,10 +3,12 @@ import { Logo } from './Logo'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import './Header.css'
+import { CartButton } from './CartButton'
+import { OrdersButton } from './OrdersButton'
 
 export function Header() {
-  const [hovered, setHovered] = useState(false)
-  const { status, user, profile, logout } = useAuth()
+  const [hovered, setHovered] = useState(false);
+  const { status, user, profile, logout } = useAuth();
 
   return (
     <header className="header">
@@ -26,6 +28,12 @@ export function Header() {
       <nav className="header-nav">
         {status === 'authenticated' && (
           <>
+            {user?.role === 'customer' && (
+              <>
+                <OrdersButton />
+                <CartButton />
+              </>
+            )}
             <span className="user-chip" title={profile?.fullName}>
               <span className="user-avatar" aria-hidden="true">
                 {profile?.fullName?.trim().charAt(0).toUpperCase() || '?'}

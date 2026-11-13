@@ -3,6 +3,10 @@ import { Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import RestaurantPage from './pages/RestaurantPage';
+import AddressesPage from './pages/AddressesPage';
+import OrderPage from './pages/OrderPage';
+import CartPage from './pages/CartPage';
+import OrdersPage from './pages/OrdersPage';
 
 function App() {
   return (
@@ -12,6 +16,10 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/restaurants/:id" element={<RestaurantPage />} />
+        <Route path="/addresses" element={<AddressesPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/orders/:id" element={<OrderPage />} />
       </Routes>
     </>
   )

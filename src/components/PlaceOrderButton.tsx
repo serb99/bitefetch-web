@@ -1,0 +1,106 @@
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { createOrder } from '../api/orders';
+import { ApiError } from '../api/http';
+import { useCart } from '../cart/useCart';
+import { formatPrice } from '../utils/formatPrice';
+
+// One checkout attempt: its Idempotency-Key and the total it was sent with.
+interface Attempt {
+    key: string;
+    totalMinor: number;
+}
+
+// A 4xx answer means the server checked and refused: nothing was saved, so the next click is a new attempt.
+// Anything else (no answer at all, 5xx, nginx 502) leaves the outcome unknown: the next click is a retry.
+function isRefusal(err: unknown): boolean {
+    return err instanceof ApiError && err.status >= 400 && err.status < 500;
+}
+
+function unavailableNames(details: unknown): string {
+    const items = (details as { items?: { name: string }[] } | null)?.items ?? [];
+    return items.map((item) => item.name).join(', ');
+}
+
+function messageFor(err: unknown): string {
+    if (!(err instanceof ApiError)) {
+        return 'Could not reach the server. Press "Place order" again: if the order already went through, you will see it, not a second one.';
+    }
+    switch (err.code) {
+        case 'PRICE_CHANGED':
+            return 'The price changed. Check the new total and place the order again.';
+        case 'RESTAURANT_CLOSED':
+            return 'The restaurant closed in the meantime.';
+        case 'RESTAURANT_UNAVAILABLE':
+            return 'This restaurant does not take orders anymore.';
+        case 'ITEM_UNAVAILABLE': {
+            const names = unavailableNames(err.details);
+            return names
+                ? `Not available anymore: ${names}. Remove them to continue.`
+                : 'Some items are not available anymore.';
+        }
+        case 'MIN_ORDER_NOT_MET':
+            return 'Your order is below the minimum. Add more items.';
+        case 'ADDRESS_OUT_OF_RANGE':
+            return 'This restaurant does not deliver that far. Choose a closer address.';
+        case 'NO_ROUTE':
+            return 'No road route was found to this address. Choose another address.';
+        case 'ROUTING_UNAVAILABLE':
+            return 'The delivery fee cannot be calculated right now. Try again in a moment.';
+        case 'CART_EMPTY':
+            return 'Your cart is empty.';
+        case 'CART_NO_ADDRESS':
+            return 'Choose a delivery address first.';
+    }
+    return 'Something went wrong, try again.';
+}
+
+interface PlaceOrderButtonProps {
+    totalMinor: number;   // the total the customer sees; the server must agree (else PRICE_CHANGED)
+    currency: string;
+    disabled: boolean;    // the cart page is changing the cart right now
+}
+
+export function PlaceOrderButton({ totalMinor, currency, disabled }: PlaceOrderButtonProps) {
+    const navigate = useNavigate();
+    const { refresh } = useCart();
+    // The attempt whose outcome is unknown (no answer, 5xx). null: the next click starts a new attempt.
+    const pending = useRef<Attempt | null>(null);
+    const [placing, setPlacing] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    async function handlePlace() {
+        // Same total as the unknown attempt: this click is its retry, so it reuses the key.
+        // Different total: the cart changed since, so this is a new attempt with a new key.
+        if (pending.current === null || pending.current.totalMinor !== totalMinor) {
+            pending.current = { key: crypto.randomUUID(), totalMinor };
+        }
+        const { key } = pending.current;
+
+        setPlacing(true);
+        setError(null);
+        try {
+            const order = await createOrder(totalMinor, key);   // 201 new, or 200 the order of this key
+            pending.current = null;
+            refresh().catch(() => {});                          // the server emptied the cart: header back to 0
+            navigate(`/orders/${order.id}`);
+        } catch (err) {
+            setError(messageFor(err));
+            if (isRefusal(err)) {
+                pending.current = null;
+                refresh().catch(() => {});   // show the cart as the server sees it now: new total, closed, ...
+            }
+        } finally {
+            setPlacing(false);
+        }
+    }
+
+    return (
+        <section>
+            <button type="button" onClick={() => void handlePlace()} disabled={disabled || placing}>
+                {placing ? 'Placing order...' : `Place order · ${formatPrice(totalMinor, currency)}`}
+            </button>
+            {error && <p role="alert">{error}</p>}
+        </section>
+    );
+}

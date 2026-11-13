@@ -1,0 +1,87 @@
+/* Uses --header-ink and --header-red from .header (Header.css) */
+
+.orders-btn {
+  gap: 7px;
+  padding-left: 12px;
+}
+
+.orders-icon {
+  display: block;
+  overflow: visible;
+  transform: rotate(-6deg);
+  transform-origin: 50% 90%;   /* wobble from the bottom, like paper held at its base */
+}
+
+/* ---------- Drawing ---------- */
+
+.orders-paper {
+  fill: #fffaf0;
+  stroke: var(--header-ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.orders-line,
+.orders-total {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 10;       /* longer than every line, so dashoffset 10 hides a line completely */
+  stroke-dashoffset: 0;
+}
+
+.orders-line {
+  stroke: var(--header-ink);
+  stroke-width: 2;
+}
+
+.orders-total {
+  stroke: var(--header-red);
+  stroke-width: 3;
+}
+
+/* ---------- Hover: the receipt wobbles and writes itself ---------- */
+
+.orders-btn:hover .orders-icon {
+  animation: orders-wobble 0.5s ease-in-out infinite alternate;
+}
+
+.orders-btn:hover .orders-line,
+.orders-btn:hover .orders-total {
+  animation: orders-write 1.6s ease-out infinite;
+}
+
+.orders-btn:hover .orders-line--2 { animation-delay: 0.15s; }
+.orders-btn:hover .orders-line--3 { animation-delay: 0.3s; }
+.orders-btn:hover .orders-total   { animation-delay: 0.45s; }
+
+@keyframes orders-wobble {
+  from { transform: rotate(-9deg) translateY(0); }
+  to   { transform: rotate(5deg) translateY(-1.5px); }
+}
+
+/* hidden → drawn left to right → stays drawn until the loop starts again */
+@keyframes orders-write {
+  0%   { stroke-dashoffset: 10; }
+  35%  { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 0; }
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 520px) {
+  .orders-label {
+    display: none;
+  }
+
+  .orders-btn {
+    padding: 5px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orders-btn .orders-icon,
+  .orders-btn .orders-line,
+  .orders-btn .orders-total {
+    animation: none;
+  }
+}

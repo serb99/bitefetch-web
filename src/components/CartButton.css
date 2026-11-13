@@ -1,0 +1,156 @@
+/* Uses --header-ink and --header-red from .header (Header.css) */
+
+.cart-btn {
+  position: relative;          /* the badge is placed relative to the button */
+  gap: 8px;
+  padding-left: 14px;
+}
+
+.cart-icon-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.cart-icon {
+  display: block;
+  overflow: visible;
+}
+
+/* ---------- Drawing ---------- */
+
+.cart-icon path,
+.cart-icon circle,
+.cart-icon rect {
+  stroke: var(--header-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cart-goods rect {
+  stroke-width: 1.8;
+}
+
+.cart-basket {
+  fill: var(--header-red);
+}
+
+.cart-frame {
+  fill: none;
+}
+
+.cart-wheel circle {
+  fill: #fffaf0;
+}
+
+.cart-wheel path {
+  stroke-width: 1.4;
+}
+
+.cart-wheel {
+  transform-box: fill-box;     /* rotate each wheel around its own centre */
+  transform-origin: center;
+}
+
+/* Speed lines behind the cart, only visible on hover */
+.cart-speed {
+  position: absolute;
+  top: 9px;
+  left: -11px;
+  width: 9px;
+  height: 11px;
+  opacity: 0;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 100% 2.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 3px 50% / 70% 2.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 100% / 100% 2.5px no-repeat;
+}
+
+/* ---------- Count badge ---------- */
+
+.cart-badge {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--header-red);
+  border: 3px solid var(--header-ink);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 1px 1px 0 var(--header-ink);
+  transform: rotate(8deg);
+  animation: cart-badge-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- Hover: the cart takes off ---------- */
+
+.cart-btn:hover .cart-icon {
+  animation: cart-rock 0.45s ease-in-out infinite alternate;
+}
+
+.cart-btn:hover .cart-wheel {
+  animation: cart-wheel-spin 0.4s linear infinite;
+}
+
+.cart-btn:hover .cart-speed {
+  animation: cart-speed 0.45s ease-out infinite;
+}
+
+.cart-btn:hover .cart-goods {
+  animation: cart-goods-bounce 0.225s ease-in-out infinite alternate;
+}
+
+@keyframes cart-rock {
+  from { transform: translateX(-1px) rotate(-6deg); }
+  to   { transform: translateX(3px) rotate(4deg); }
+}
+
+@keyframes cart-wheel-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cart-speed {
+  0%   { opacity: 0; transform: translateX(4px); }
+  40%  { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(-7px); }
+}
+
+@keyframes cart-goods-bounce {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-2.5px); }
+}
+
+@keyframes cart-badge-pop {
+  0%   { transform: scale(0.3) rotate(-20deg); }
+  60%  { transform: scale(1.25) rotate(12deg); }
+  100% { transform: scale(1) rotate(8deg); }
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 520px) {
+  .cart-label {
+    display: none;
+  }
+
+  .cart-btn {
+    padding: 5px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-btn .cart-icon,
+  .cart-btn .cart-wheel,
+  .cart-btn .cart-speed,
+  .cart-btn .cart-goods,
+  .cart-badge {
+    animation: none;
+  }
+}
