@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext, type AuthStatus, type AuthUser, type Role } from './authContext';
 import { setAccessToken } from "../api/http";
 import { refreshSession } from "./refreshSession";
-import { login as loginRequest, logout as logoutRequest } from '../api/auth';
+import { login as loginRequest, logout as logoutRequest, getMe, type Me } from '../api/auth';
+import { setRefreshHandler } from "../api/http";
 
 // Reads the payload of the access token, only so the UI knows who is logged in and their role.
 // This is NOT verification: the server verifies the signature on every request.
@@ -19,6 +20,7 @@ function decodeAccessToken(token: string): AuthUser {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [status, setStatus] = useState<AuthStatus>('loading');
     const [user, setUser] = useState<AuthUser | null>(null);
+    const [profile, setProfile] = useState<Me | null>(null);
 
     const applySession = useCallback((token: string) => {
         setAccessToken(token);
@@ -29,6 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const clearSession = useCallback(() => {
         setAccessToken(null);
         setUser(null);
+        setProfile(null);
         setStatus('anonymous');
     }, []);
 
@@ -36,6 +39,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         refreshSession().then(applySession).catch(clearSession)
     }, [applySession, clearSession]);
+
+    useEffect(() => {
+        setRefreshHandler(async () => {
+            try {
+                const token = await refreshSession();
+                applySession(token);
+            } catch (err) {
+                clearSession();   // refresh failed: the user is logged out in the UI too
+                throw err;
+            }
+        });
+        return () => setRefreshHandler(null);
+    }, [applySession, clearSession]);
+
+    const userId = user?.id ?? null;
+
+    useEffect(() => {
+        if (userId === null) return;
+        let cancelled = false;
+
+        getMe()
+            .then((me) => {
+                if (!cancelled) setProfile(me);
+            })
+            .catch(() => {
+                // the name is only for display; the app works without it
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [userId]);
 
     const login = useCallback(
         async (email: string, password: string) => {
@@ -54,8 +89,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, [clearSession]);
 
     const value = useMemo(
-        () => ({ status, user, login, logout }),
-        [status, user, login, logout],
+        () => ({ status, user, profile, login, logout }),
+        [status, user, profile, login, logout],
     );
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

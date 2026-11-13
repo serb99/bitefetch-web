@@ -1,26 +1,19 @@
-import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/useAuth';
+import { useState } from 'react';
+import { AuthStatus } from '../components/AuthStatus';
+import { AddressSearch } from '../components/AddressSearch';
+import type { OsmPlace } from '../api/catalog';
+import { NearbyRestaurants } from '../components/NearbyRestaurants';
 
 export default function Home() {
-    const { status, user, logout } = useAuth();
+    const [place, setPlace] = useState<OsmPlace | null>(null);
 
-    if (status === 'loading') {
-        return <p>Loading...</p>;
-    }
-
-    if (status === 'authenticated') {
-        return (
-            <section>
-                <p>Logged in as {user?.role}</p>
-                <button onClick={logout}>Log out</button>
-            </section>
-        );
-    }
-    
     return (
-        <section>
-            <p>You are not logged in.</p>
-            <Link to="/login">Log in</Link>
-        </section>
-    );
+        <main>
+            <AuthStatus />
+            <h1>Order food</h1>
+            <AddressSearch onPick={setPlace} />
+            {place && <p>Delivering to: {place.displayName}</p>}
+            {place && <NearbyRestaurants key={place.osmId} place={place}/>}
+        </main>
+    )
 }

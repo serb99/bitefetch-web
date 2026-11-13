@@ -1,9 +1,15 @@
 // The access token lives only in this variable. A page reload loses it on purpose:
 // the refresh cookie brings it back.
 let accessToken: string | null = null;
+// Set by AuthProvider: refreshes the session and stores the new token.
+let refreshHandler: (() => Promise<void>) | null = null;
 
 export function setAccessToken(token: string | null): void {
     accessToken = token;
+}
+
+export function setRefreshHandler(handler: (() => Promise<void>) | null): void {
+    refreshHandler = handler;
 }
 
 export class ApiError extends Error {
@@ -25,7 +31,7 @@ interface ErrorBody {
     error?: { code?: string; message?: string; details?: unknown };
 }
 
-export async function http<T>(path: string, options: RequestInit = {}): Promise<T>{
+export async function http<T>(path: string, options: RequestInit = {}, allowRetry = true): Promise<T>{
     const headers = new Headers(options.headers);
     if (options.body && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
@@ -37,6 +43,20 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
     // credentials: 'include' makes the browser store and send the refresh cookie.  
     const res = await fetch(`/api${path}`, { ...options, headers, credentials: 'include' });
 
+    // Expired access token: refresh once and repeat the request.
+    // Never for /sessions (login, refresh, logout), or a failing refresh would call itself.
+    if (res.status === 401 && allowRetry && refreshHandler && !path.startsWith('/sessions')) {
+        let refreshed = false;
+        try{
+            await refreshHandler();
+            refreshed = true;   
+        }catch{
+            // the session is really gone; fall through and report the original 401
+        }
+        if (refreshed) {
+            return http<T>(path, options, false);
+        }
+    }
     if (res.status === 204) {
         return undefined as T;
     }
