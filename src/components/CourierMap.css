@@ -1,0 +1,98 @@
+.courier-map {
+  --map-ink: #3a1a12;
+  --map-red: #e02f3c;
+  --map-yellow: #ffcb45;
+  --map-cream: #fffaf0;
+
+  height: 360px;                     /* Leaflet needs a real height, or the map is 0 px tall */
+  width: 100%;
+  border: 3px solid var(--map-ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--map-ink);
+}
+
+/* Leaflet's own element: no box, no background (it positions it, we leave it alone) */
+.map-pin-anchor {
+  background: none;
+  border: none;
+}
+
+/* ---------- Badges ---------- */
+
+.map-pin {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--map-ink);
+  box-shadow: 2px 3px 0 var(--map-ink);
+}
+
+.map-pin svg {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+}
+
+.map-pin svg * {
+  stroke: var(--map-ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pin-red    { fill: var(--map-red); }
+.pin-yellow { fill: var(--map-yellow); }
+.pin-cream  { fill: var(--map-cream); }
+.pin-none   { fill: none; }
+
+.map-pin--restaurant {
+  background: var(--map-yellow);
+  transform: rotate(-6deg);
+}
+
+.map-pin--home {
+  background: var(--map-cream);
+  transform: rotate(5deg);
+}
+
+.map-pin--courier {
+  background: var(--map-red);
+  animation: map-courier-bob 0.6s ease-in-out infinite alternate;
+}
+
+/* No fresh position: grey and still, so it does not look like it is moving */
+.map-pin--stale {
+  filter: grayscale(1);
+  opacity: 0.7;
+  animation: none;
+}
+
+@keyframes map-courier-bob {
+  from { transform: translateY(0) rotate(-4deg); }
+  to   { transform: translateY(-4px) rotate(4deg); }
+}
+
+/* ---------- Labels: a cartoon pill instead of Leaflet's grey box ---------- */
+
+.courier-map .leaflet-tooltip {
+  padding: 2px 10px;
+  border: 2px solid var(--map-ink);
+  border-radius: 999px;
+  background: var(--map-cream);
+  box-shadow: 2px 2px 0 var(--map-ink);
+  color: var(--map-ink);
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  font-weight: 800;
+}
+
+.courier-map .leaflet-tooltip-top::before {
+  border-top-color: var(--map-ink);  /* the little arrow under the pill */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-pin--courier {
+    animation: none;
+  }
+}

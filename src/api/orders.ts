@@ -35,7 +35,17 @@ export interface Order {
         lng: number;
     };
     paymentExpiresAt: string;    // ISO date: Date objects arrive as strings in JSON
+    paymentAttempts: number;     // declined card attempts so far
+    maxPaymentAttempts: number;  // at this number the order expires (platform setting)
+    lastPaymentError: string | null;  // Stripe's message for the last decline, safe to show
+    cancelReason: string | null;      // payment_window, too_many_attempts, abandoned_checkout, ...
     createdAt: string;
+}
+
+// POST /orders answers with the order plus the secret the payment form needs.
+// null: Stripe was down at checkout; the order page asks GET /orders/:id/payment instead.
+export interface CreatedOrder extends Order {
+    clientSecret: string | null;
 }
 
 export interface OrderSummary {
@@ -49,10 +59,48 @@ export interface OrderSummary {
     itemCount: number;
 }
 
+export type VehicleType = 'bike' | 'scooter' | 'car';
+export type Leg = 'to_restaurant' | 'to_customer';
+
+export interface LatLng {
+    lat: number;
+    lng: number;
+}
+
+export interface CourierPosition extends LatLng {
+    headingDeg: number | null;
+    ageS: number;      // seconds since the server received it
+    stale: boolean;    // too old to trust: show the marker greyed out
+}
+
+export interface OrderTracking {
+    orderId: string;
+    status: OrderStatus;
+    leg: Leg | null;                       // null: no courier yet, or the order is finished
+    restaurant: LatLng & { name: string };
+    destination: LatLng;                   // the delivery address
+    courier: {
+        firstName: string;
+        vehicleType: VehicleType;
+        position: CourierPosition | null;  // null: the courier never sent a position
+    } | null;
+}
+
+export interface Route {
+    distanceM: number;
+    durationS: number;   // OSRM car time: not the ETA, use the order's estimated times
+    polyline: string;    // encoded (Google polyline, precision 5): decode before drawing
+}
+
+export interface OrderRoute {
+    leg: Leg | null;
+    route: Route | null;   // null: no leg, no courier position yet, or routing failed
+}
+
 // The caller creates the idempotency key once per checkout attempt and passes the same key again on a retry.
-export function createOrder(expectedTotalMinor: number, idempotencyKey: string): Promise<Order> {
-    return http<Order>(`/orders`, {
-         method: 'POST',
+export function createOrder(expectedTotalMinor: number, idempotencyKey: string): Promise<CreatedOrder> {
+    return http<CreatedOrder>(`/orders`, {
+        method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({ expectedTotalMinor })
     });
@@ -69,4 +117,20 @@ export function listOrders(limit = 20, before?: string): Promise<OrderSummary[]>
 
 export function getOrder(id: string): Promise<Order> {
     return http<Order>(`/orders/${id}`);
+}
+
+export function getOrderPayment(id: string): Promise<{ clientSecret: string }> {
+    return http<{ clientSecret: string }>(`/orders/${id}/payment`);
+}
+
+export function cancelOrder(id: string): Promise<Order> {
+    return http<Order>(`/orders/${id}/cancel`, { method: 'POST' });
+}
+
+export function getOrderTracking(id: string): Promise<OrderTracking> {
+    return http<OrderTracking>(`/orders/${id}/tracking`);
+}
+
+export function getOrderRoute(id: string): Promise<OrderRoute> {
+    return http<OrderRoute>(`/orders/${id}/route`);
 }

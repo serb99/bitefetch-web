@@ -22,7 +22,7 @@ function unavailableNames(details: unknown): string {
     return items.map((item) => item.name).join(', ');
 }
 
-function messageFor(err: unknown): string {
+function messageFor(err: unknown, currency: string): string {
     if (!(err instanceof ApiError)) {
         return 'Could not reach the server. Press "Place order" again: if the order already went through, you will see it, not a second one.';
     }
@@ -39,8 +39,15 @@ function messageFor(err: unknown): string {
                 ? `Not available anymore: ${names}. Remove them to continue.`
                 : 'Some items are not available anymore.';
         }
-        case 'MIN_ORDER_NOT_MET':
-            return 'Your order is below the minimum. Add more items.';
+        case 'MIN_ORDER_NOT_MET': {
+            const d = err.details as { minOrderMinor?: number; subtotalMinor?: number } | null;
+            if (d?.minOrderMinor != null && d.subtotalMinor != null) {
+                const minimum = formatPrice(d.minOrderMinor, currency);
+                const missing = formatPrice(d.minOrderMinor - d.subtotalMinor, currency);
+                return `Your order subtotal has to be at least ${minimum} (delivery not included). Add ${missing} more in items.`;
+            }
+            return 'Your order subtotal is below the minimum (delivery not included). Add more items.';
+        }
         case 'ADDRESS_OUT_OF_RANGE':
             return 'This restaurant does not deliver that far. Choose a closer address.';
         case 'NO_ROUTE':
@@ -83,9 +90,11 @@ export function PlaceOrderButton({ totalMinor, currency, disabled }: PlaceOrderB
             const order = await createOrder(totalMinor, key);   // 201 new, or 200 the order of this key
             pending.current = null;
             refresh().catch(() => {});                          // the server emptied the cart: header back to 0
-            navigate(`/orders/${order.id}`);
+            // The payment form needs this secret; passing it saves the order page a request to the API and Stripe.
+            // null (Stripe was down at checkout): the order page asks GET /orders/:id/payment itself.
+            navigate(`/orders/${order.id}`, { state: { clientSecret: order.clientSecret } });
         } catch (err) {
-            setError(messageFor(err));
+            setError(messageFor(err, currency));
             if (isRefusal(err)) {
                 pending.current = null;
                 refresh().catch(() => {});   // show the cart as the server sees it now: new total, closed, ...

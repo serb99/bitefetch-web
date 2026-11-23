@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 
 type LogoProps = {
   size?: number
-  /** When true, the mascot sprints (struggling under its load of fries). */
+  /** When true (hover), the mascot plays its cartoon getaway: wind-up, zip off in a puff of smoke, come back. */
   running?: boolean
 }
 
@@ -25,11 +25,26 @@ const FRIES = [
   { x: 42.5, y: 14, height: 24, angle: 17, pivotX: 46 },
   { x: 28.8, y: 3, height: 34, angle: 0, pivotX: 32, bitten: true },
 ]
+/** The bitten fry is the one left hanging in the air when the box zips off. */
+const BITTEN = FRIES.find((fry) => fry.bitten)!
 
 const INK = '#3A1A12'
 
+// ---------- The getaway, one loop while hovered (seconds) ----------
+const CYCLE = 2.8
+const WINDUP_END = 0.45 // crouch, legs spin in place
+const ZIP_END = 0.62 // stretch and shoot off to the right
+const RETURN_START = 1.9 // skid back in from the left
+const RETURN_END = 2.2 // then stand still until the loop restarts
+const FRY_HANG_END = 0.8 // the fry hangs in mid-air ("uh oh"), then falls
+const FRY_FALL_S = 0.32
+const FRY_DROP = 48 // fry-space units from where it hung to the ground
+const SMOKE_S = 1.2
+
 const rad = (deg: number) => (deg * Math.PI) / 180
 const n = (value: number) => Number(value.toFixed(2))
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+const easeOut = (p: number) => 1 - (1 - p) ** 3
 /** Moves `length` from `from` in direction `angle` (degrees, 0 = straight down, + = right). */
 const limb = (from: Point, angle: number, length: number): Point => ({
   x: from.x + length * Math.sin(rad(angle)),
@@ -38,17 +53,18 @@ const limb = (from: Point, angle: number, length: number): Point => ({
 const polyline = (...points: Point[]) =>
   points.map((p, i) => `${i ? 'L' : 'M'}${n(p.x)} ${n(p.y)}`).join(' ')
 
-/** Every moving part of the mascot at a given time (null = standing still). */
-function computePose(time: number | null) {
+/**
+ * Every moving part of the mascot at a given time (null = standing still).
+ * `strides` is how fast the legs go, `lean` the body tilt in degrees (+ = forward, - = back).
+ */
+function computePose(time: number | null, strides = STRIDES_PER_SECOND, lean = 6) {
   const running = time !== null
   const t = time ?? 0
-  const phase = running ? t * 2 * Math.PI * STRIDES_PER_SECOND : IDLE_PHASE
+  const phase = running ? t * 2 * Math.PI * strides : IDLE_PHASE
 
-  // Body: bounces each footstep, leans forward, shakes from the effort, squashes on landing.
+  // Body: bounces each footstep, leans, shakes from the effort, squashes on landing.
   const bob = running ? -1.6 * Math.abs(Math.sin(phase)) : 0
-  const tilt = running
-    ? 6 + 3 * Math.sin(2 * phase + 0.6) + 0.9 * Math.sin(t * 2 * Math.PI * 9)
-    : 4
+  const tilt = running ? lean + 3 * Math.sin(2 * phase + 0.6) + 0.9 * Math.sin(t * 2 * Math.PI * 9) : 4
   const squash = running ? 0.045 * Math.cos(2 * phase) : 0
   const sx = 1 + squash
   const sy = 1 - squash
@@ -77,7 +93,7 @@ function computePose(time: number | null) {
     const shin = thigh - (20 + 55 * Math.max(0, Math.cos(leg.phase)))
     const knee = limb(hip, thigh, THIGH)
     const foot = limb(knee, shin, SHIN)
-    return { path: polyline(hip, knee, foot), foot, shoeAngle: -shin * 0.7 }
+    return { path: polyline(hip, knee, foot), hip, foot, shoeAngle: -shin * 0.7 }
   })
 
   // Arms (in body space): bent at the elbow, fists pumping up and down out to the sides.
@@ -125,6 +141,143 @@ function computePose(time: number | null) {
   return { running, bodyTransform, legs, arms, fries, sweat, faceShake }
 }
 
+type Puff = { x: number; y: number; r: number; opacity: number }
+
+/** Little dust clouds kicked out behind the feet (wind-up and skid). */
+function dustPuffs(t: number): Puff[] {
+  return [0, 1, 2].map((i) => {
+    const s = (t * 4 + i / 3) % 1
+    return { x: n(22 - 16 * s), y: n(60 - 5 * s), r: n(1.5 + 3 * s), opacity: n(0.9 * (1 - s)) }
+  })
+}
+
+// The cloud left in the mascot's outline: offsets from the body's centre and full-grown radius.
+const SMOKE_PUFFS = [
+  { dx: -9, dy: 6, r: 7 },
+  { dx: 0, dy: -4, r: 9 },
+  { dx: 9, dy: 5, r: 7.5 },
+  { dx: -2, dy: 13, r: 6.5 },
+  { dx: 6, dy: -15, r: 5.5 },
+  { dx: -11, dy: -8, r: 5.5 },
+  { dx: 12, dy: -6, r: 5 },
+]
+
+/** The whole getaway at time `t` (seconds since the hover started). */
+function computeGetaway(t: number) {
+  const c = t % CYCLE
+
+  // The mascot itself: where it is, how stretched, how visible, and how its body moves.
+  let pose = computePose(null)
+  let x = 0
+  let sx = 1
+  let sy = 1
+  let opacity = 1
+  let legBlur = false
+  let dust: Puff[] = []
+
+  if (c < WINDUP_END) {
+    // Crouch and lean back, legs spinning in place
+    const p = easeOut(c / WINDUP_END)
+    pose = computePose(t, 9, -9 * p)
+    x = -4 * p
+    sy = 1 - 0.07 * p
+    legBlur = true
+    dust = dustPuffs(t)
+  } else if (c < ZIP_END) {
+    // Stretch like rubber and shoot off to the right
+    const q = (c - WINDUP_END) / (ZIP_END - WINDUP_END)
+    pose = computePose(t, 12, 22)
+    x = -4 + 124 * q * q
+    sx = 1 + 0.9 * q
+    sy = 0.93 - 0.3 * q
+    opacity = 1 - q
+    legBlur = true
+  } else if (c < RETURN_START) {
+    opacity = 0 // gone
+  } else if (c < RETURN_END) {
+    // Skid back in from the left, leaning back to brake
+    const r = (c - RETURN_START) / (RETURN_END - RETURN_START)
+    pose = computePose(t, 9 * (1 - r) + 1, -14 * (1 - r))
+    x = -80 * (1 - easeOut(r))
+    opacity = clamp01(r * 3)
+    legBlur = r < 0.6
+    dust = dustPuffs(t)
+  } else {
+    // Standing again, with a small squash as it settles
+    const s = clamp01((c - RETURN_END) / 0.25)
+    sy = 1 - 0.06 * Math.sin(Math.PI * s)
+    sx = 1 + 0.04 * Math.sin(Math.PI * s)
+  }
+
+  const mascotTransform =
+    `translate(${n(x)} 0) translate(${PIVOT.x} ${PIVOT.y}) scale(${n(sx)} ${n(sy)}) ` +
+    `translate(${-PIVOT.x} ${-PIVOT.y})`
+
+  // Speed streaks: drawn behind the box while it zips, then they retract and fade
+  let streaks: { x1: number; x2: number; y: number; opacity: number }[] = []
+  if (c >= WINDUP_END && c < ZIP_END + 0.18) {
+    const zipping = c < ZIP_END
+    const q = zipping ? (c - WINDUP_END) / (ZIP_END - WINDUP_END) : 1
+    const tail = zipping ? 0 : (c - ZIP_END) / 0.18
+    const front = -4 + 124 * q * q + 10
+    streaks = [28, 38, 48].map((y, i) => ({
+      x1: n(8 + i * 3 + (front - 8) * tail),
+      x2: n(front),
+      y,
+      opacity: n(1 - tail),
+    }))
+  }
+
+  // The bitten fry stays behind: hangs, wobbles, drops, bounces once, lies there, fades
+  let droppedFry: { transform: string; opacity: number } | null = null
+  if (c >= WINDUP_END && c < RETURN_START) {
+    const cx = BITTEN.x + 3.25
+    const cy = BITTEN.y + BITTEN.height / 2
+    let dy = 0
+    let rot: number
+    let fade = 1
+    if (c < FRY_HANG_END) {
+      rot = 5 * Math.sin((c - WINDUP_END) * 30)
+    } else if (c < FRY_HANG_END + FRY_FALL_S) {
+      const s = (c - FRY_HANG_END) / FRY_FALL_S
+      dy = FRY_DROP * s * s // gravity: slow at first, fast at the end
+      rot = 90 * s
+    } else {
+      const b = clamp01((c - FRY_HANG_END - FRY_FALL_S) / 0.2)
+      dy = FRY_DROP - 10 * 4 * b * (1 - b) // one small bounce
+      rot = 90 + 12 * Math.sin(Math.PI * b)
+      fade = 1 - clamp01((c - 1.6) / 0.3)
+    }
+    droppedFry = { transform: `translate(0 ${n(dy)}) rotate(${n(rot)} ${n(cx)} ${n(cy)})`, opacity: n(fade) }
+  }
+
+  // Smoke cloud in the shape of the mascot, puffing up and drifting away
+  let smoke: Puff[] = []
+  const s = (c - WINDUP_END + 0.03) / SMOKE_S
+  if (s >= 0 && s <= 1) {
+    const grow = 0.35 + 0.75 * easeOut(clamp01(s * 2.5))
+    const fade = Math.min(1, s * 10) * (1 - s) ** 1.4
+    smoke = SMOKE_PUFFS.map((puff, i) => ({
+      x: n(30 + puff.dx - 5 * s),
+      y: n(40 + puff.dy - 7 * s - (i % 2) * 2 * s),
+      r: n(puff.r * grow),
+      opacity: n(fade),
+    }))
+  }
+
+  return {
+    pose,
+    mascotTransform,
+    mascotOpacity: n(opacity),
+    legBlur,
+    hideBittenFry: c >= WINDUP_END && c < RETURN_START,
+    dust,
+    streaks,
+    droppedFry,
+    smoke,
+  }
+}
+
 /** Seconds since `active` became true, updated every frame; null while inactive. */
 function useAnimationTime(active: boolean) {
   const [time, setTime] = useState<number | null>(null)
@@ -142,14 +295,29 @@ function useAnimationTime(active: boolean) {
   return active ? time : null
 }
 
-/** BiteFetch mascot: a box of fries on little legs, sprinting to deliver (one fry already bitten). */
+/** BiteFetch mascot: a box of fries on little legs that zips off to deliver (one fry already bitten). */
 export function Logo({ size = 40, running = false }: LogoProps) {
   // Strip characters (e.g. ":" or "«»") that can break url(#id) references.
   const id = `logo${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const biteMask = `${id}-bite`
   const boxGradient = `${id}-box`
 
-  const pose = computePose(useAnimationTime(running))
+  const time = useAnimationTime(running)
+  const scene =
+    time === null
+      ? {
+          pose: computePose(null),
+          mascotTransform: undefined,
+          mascotOpacity: 1,
+          legBlur: false,
+          hideBittenFry: false,
+          dust: [] as Puff[],
+          streaks: [] as { x1: number; x2: number; y: number; opacity: number }[],
+          droppedFry: null as { transform: string; opacity: number } | null,
+          smoke: [] as Puff[],
+        }
+      : computeGetaway(time)
+  const { pose } = scene
 
   return (
     <svg
@@ -173,133 +341,217 @@ export function Logo({ size = 40, running = false }: LogoProps) {
         </linearGradient>
       </defs>
 
-      {/* speed lines — the "fetch" */}
-      <g stroke="#FFB238" strokeWidth="2.4" strokeLinecap="round">
-        <line x1="1" y1="20" x2="7" y2="20" />
-        <line x1="3" y1="27" x2="8" y2="27" />
-        <line x1="1" y1="34" x2="6" y2="34" />
-      </g>
-
-      {/* legs, drawn first so the hips tuck under the box */}
-      {pose.legs.map((leg, i) => (
-        <g key={i}>
-          <path
-            d={leg.path}
-            fill="none"
-            stroke={INK}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {/* sneaker, toes pointing right (the running direction) */}
-          <path
-            d="M-2 0.4 Q-2 -1.8 0.6 -1.6 L2.6 -0.9 Q5 -0.4 5 1 Q5 1.9 3.8 1.9 L-1 1.9 Q-2 1.9 -2 0.4 Z"
-            transform={`translate(${n(leg.foot.x)} ${n(leg.foot.y)}) rotate(${n(leg.shoeAngle)})`}
-            fill="#fff"
-            stroke={INK}
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
+      {/* speed lines — the "fetch" (only while standing: the getaway draws its own) */}
+      {time === null && (
+        <g stroke="#FFB238" strokeWidth="2.4" strokeLinecap="round">
+          <line x1="1" y1="20" x2="7" y2="20" />
+          <line x1="3" y1="27" x2="8" y2="27" />
+          <line x1="1" y1="34" x2="6" y2="34" />
         </g>
+      )}
+
+      {/* dust kicked up by the spinning feet */}
+      {scene.dust.map((puff, i) => (
+        <circle
+          key={i}
+          cx={puff.x}
+          cy={puff.y}
+          r={puff.r}
+          opacity={puff.opacity}
+          fill="#E9DCC4"
+          stroke={INK}
+          strokeWidth="0.6"
+        />
       ))}
 
-      <g transform={pose.bodyTransform}>
-        {/* fries, box and face are drawn in the original 64×64 space, scaled to leave room for legs */}
-        <g transform="translate(3.8 -1) scale(0.88)">
-          <g fill="#FFCB45" stroke="#E79A12" strokeWidth="1.2" strokeLinejoin="round">
-            {pose.fries.map((fry, i) => (
-              <rect
-                key={i}
-                x={fry.x}
-                y={fry.y}
-                width="6.5"
-                height={fry.height}
-                rx="2"
-                transform={fry.transform}
-                mask={fry.bitten ? `url(#${biteMask})` : undefined}
+      {/* streaks left behind by the zip */}
+      {scene.streaks.map((line, i) => (
+        <line
+          key={i}
+          x1={line.x1}
+          x2={line.x2}
+          y1={line.y}
+          y2={line.y}
+          opacity={line.opacity}
+          stroke="#FFB238"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      ))}
+
+      {scene.mascotOpacity > 0 && (
+        <g transform={scene.mascotTransform} opacity={scene.mascotOpacity}>
+          {/* legs, drawn first so the hips tuck under the box */}
+          {pose.legs.map((leg, i) => (
+            <g key={i} opacity={scene.legBlur ? 0.55 : 1}>
+              {/* spinning-in-place blur: a dashed "wheel" where the leg is */}
+              {scene.legBlur && (
+                <ellipse
+                  cx={n(leg.hip.x)}
+                  cy={n(leg.hip.y + 5.5)}
+                  rx="6.5"
+                  ry="5.5"
+                  fill="none"
+                  stroke={INK}
+                  strokeWidth="1.6"
+                  strokeDasharray="3 2.4"
+                  strokeDashoffset={n(-(time ?? 0) * 90 - i * 3)}
+                />
+              )}
+              <path
+                d={leg.path}
+                fill="none"
+                stroke={INK}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
+              {/* sneaker, toes pointing right (the running direction) */}
+              <path
+                d="M-2 0.4 Q-2 -1.8 0.6 -1.6 L2.6 -0.9 Q5 -0.4 5 1 Q5 1.9 3.8 1.9 L-1 1.9 Q-2 1.9 -2 0.4 Z"
+                transform={`translate(${n(leg.foot.x)} ${n(leg.foot.y)}) rotate(${n(leg.shoeAngle)})`}
+                fill="#fff"
+                stroke={INK}
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+            </g>
+          ))}
+
+          <g transform={pose.bodyTransform}>
+            {/* fries, box and face are drawn in the original 64×64 space, scaled to leave room for legs */}
+            <g transform="translate(3.8 -1) scale(0.88)">
+              <g fill="#FFCB45" stroke="#E79A12" strokeWidth="1.2" strokeLinejoin="round">
+                {pose.fries.map((fry, i) =>
+                  fry.bitten && scene.hideBittenFry ? null : (
+                    <rect
+                      key={i}
+                      x={fry.x}
+                      y={fry.y}
+                      width="6.5"
+                      height={fry.height}
+                      rx="2"
+                      transform={fry.transform}
+                      mask={fry.bitten ? `url(#${biteMask})` : undefined}
+                    />
+                  )
+                )}
+              </g>
+
+              <path
+                d="M10 28 Q15.5 34.5 21 28 Q26.5 34.5 32 28 Q37.5 34.5 43 28 Q48.5 34.5 54 28 L48.5 58.5 Q32 62 15.5 58.5 Z"
+                fill={`url(#${boxGradient})`}
+                stroke="#9E1623"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+
+              <g fill="#FF9BAA" opacity="0.8">
+                <ellipse cx="21.5" cy="48.5" rx="2.6" ry="1.6" />
+                <ellipse cx="42.5" cy="48.5" rx="2.6" ry="1.6" />
+              </g>
+
+              {pose.running ? (
+                /* struggling face: furrowed brows, squeezed eyes, gritted teeth */
+                <g
+                  transform={`translate(${pose.faceShake} 0)`}
+                  stroke={INK}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M22.5 37.5 L28 39.5 M41.5 37.5 L36 39.5" fill="none" strokeWidth="1.8" />
+                  <path d="M23.5 41 L27.5 43.3 L23.5 45.6" fill="none" strokeWidth="2" />
+                  <path d="M40.5 41 L36.5 43.3 L40.5 45.6" fill="none" strokeWidth="2" />
+                  <path
+                    d="M26.5 48 Q32 46.6 37.5 48 L37 51.6 Q32 53.4 27 51.6 Z"
+                    fill="#fff"
+                    strokeWidth="1.4"
+                  />
+                  <path d="M26.8 49.8 Q32 49.2 37.2 49.8 M30 47.4 V52.6 M34 47.4 V52.6" fill="none" strokeWidth="0.8" />
+                </g>
+              ) : (
+                <>
+                  <g fill={INK}>
+                    <ellipse cx="26" cy="43" rx="2.2" ry="2.8" />
+                    <ellipse cx="38" cy="43" rx="2.2" ry="2.8" />
+                  </g>
+                  <g fill="#fff">
+                    <circle cx="26.8" cy="42" r="0.9" />
+                    <circle cx="38.8" cy="42" r="0.9" />
+                  </g>
+                  <path
+                    d="M28 49 Q32 53.5 36 49"
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </>
+              )}
+
+              {pose.sweat.map((drop, i) => (
+                <path
+                  key={i}
+                  d="M0 -2.6 Q2 0 1.6 1.2 A1.7 1.7 0 0 1 -1.6 1.2 Q-2 0 0 -2.6 Z"
+                  transform={`translate(${drop.x} ${drop.y}) rotate(${drop.angle})`}
+                  opacity={drop.opacity}
+                  fill="#7CCBFF"
+                  stroke="#2B8BD1"
+                  strokeWidth="0.6"
+                />
+              ))}
+            </g>
+
+            {/* arms with cartoon-glove hands */}
+            {pose.arms.map((arm, i) => (
+              <g key={i}>
+                <path
+                  d={arm.path}
+                  fill="none"
+                  stroke={INK}
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx={n(arm.hand.x)} cy={n(arm.hand.y)} r="2" fill="#fff" stroke={INK} strokeWidth="1.2" />
+              </g>
             ))}
           </g>
+        </g>
+      )}
 
-          <path
-            d="M10 28 Q15.5 34.5 21 28 Q26.5 34.5 32 28 Q37.5 34.5 43 28 Q48.5 34.5 54 28 L48.5 58.5 Q32 62 15.5 58.5 Z"
-            fill={`url(#${boxGradient})`}
-            stroke="#9E1623"
+      {/* the bitten fry, left behind in mid-air: same space as the fries in the box */}
+      {scene.droppedFry && (
+        <g transform="translate(3.8 -1) scale(0.88)" opacity={scene.droppedFry.opacity}>
+          <rect
+            x={BITTEN.x}
+            y={BITTEN.y}
+            width="6.5"
+            height={BITTEN.height}
+            rx="2"
+            transform={scene.droppedFry.transform}
+            mask={`url(#${biteMask})`}
+            fill="#FFCB45"
+            stroke="#E79A12"
             strokeWidth="1.2"
             strokeLinejoin="round"
           />
-
-          <g fill="#FF9BAA" opacity="0.8">
-            <ellipse cx="21.5" cy="48.5" rx="2.6" ry="1.6" />
-            <ellipse cx="42.5" cy="48.5" rx="2.6" ry="1.6" />
-          </g>
-
-          {pose.running ? (
-            /* struggling face: furrowed brows, squeezed eyes, gritted teeth */
-            <g
-              transform={`translate(${pose.faceShake} 0)`}
-              stroke={INK}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M22.5 37.5 L28 39.5 M41.5 37.5 L36 39.5" fill="none" strokeWidth="1.8" />
-              <path d="M23.5 41 L27.5 43.3 L23.5 45.6" fill="none" strokeWidth="2" />
-              <path d="M40.5 41 L36.5 43.3 L40.5 45.6" fill="none" strokeWidth="2" />
-              <path
-                d="M26.5 48 Q32 46.6 37.5 48 L37 51.6 Q32 53.4 27 51.6 Z"
-                fill="#fff"
-                strokeWidth="1.4"
-              />
-              <path d="M26.8 49.8 Q32 49.2 37.2 49.8 M30 47.4 V52.6 M34 47.4 V52.6" fill="none" strokeWidth="0.8" />
-            </g>
-          ) : (
-            <>
-              <g fill={INK}>
-                <ellipse cx="26" cy="43" rx="2.2" ry="2.8" />
-                <ellipse cx="38" cy="43" rx="2.2" ry="2.8" />
-              </g>
-              <g fill="#fff">
-                <circle cx="26.8" cy="42" r="0.9" />
-                <circle cx="38.8" cy="42" r="0.9" />
-              </g>
-              <path
-                d="M28 49 Q32 53.5 36 49"
-                fill="none"
-                stroke={INK}
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </>
-          )}
-
-          {pose.sweat.map((drop, i) => (
-            <path
-              key={i}
-              d="M0 -2.6 Q2 0 1.6 1.2 A1.7 1.7 0 0 1 -1.6 1.2 Q-2 0 0 -2.6 Z"
-              transform={`translate(${drop.x} ${drop.y}) rotate(${drop.angle})`}
-              opacity={drop.opacity}
-              fill="#7CCBFF"
-              stroke="#2B8BD1"
-              strokeWidth="0.6"
-            />
-          ))}
         </g>
+      )}
 
-        {/* arms with cartoon-glove hands */}
-        {pose.arms.map((arm, i) => (
-          <g key={i}>
-            <path
-              d={arm.path}
-              fill="none"
-              stroke={INK}
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx={n(arm.hand.x)} cy={n(arm.hand.y)} r="2" fill="#fff" stroke={INK} strokeWidth="1.2" />
-          </g>
-        ))}
-      </g>
+      {/* the smoke cloud where the mascot stood */}
+      {scene.smoke.map((puff, i) => (
+        <circle
+          key={i}
+          cx={puff.x}
+          cy={puff.y}
+          r={puff.r}
+          opacity={puff.opacity}
+          fill="#FFF8EC"
+          stroke={INK}
+          strokeWidth="1"
+        />
+      ))}
     </svg>
   )
 }

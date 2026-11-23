@@ -1,0 +1,62 @@
+.delivered {
+  --cel-ink: #3a1a12;
+  --cel-red: #e02f3c;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 420px;
+  margin: 16px 0;
+  padding: 16px 20px;
+  border: 3px solid var(--cel-ink);
+  border-radius: 16px;
+  background: #fffaf0;
+  box-shadow: 4px 4px 0 var(--cel-ink);
+  color: var(--cel-ink);
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  text-align: center;
+}
+
+.fry-scene {
+  width: 150px;
+  height: 150px;
+  overflow: visible;
+}
+
+.fry-chomp {
+  fill: var(--cel-red);
+  stroke: var(--cel-ink);
+  stroke-width: 0.8;
+  paint-order: stroke;
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  font-weight: 800;
+}
+
+.delivered-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.delivered-text {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* After the fry is eaten, the message pops in (the scene runs 2.6 s) */
+.delivered--animated .delivered-message {
+  animation: delivered-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 2.3s both;
+}
+
+@keyframes delivered-pop {
+  from { opacity: 0; transform: scale(0.5) rotate(-6deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delivered--animated .delivered-message {
+    animation: none;
+  }
+}

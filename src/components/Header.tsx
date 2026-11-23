@@ -25,6 +25,18 @@ export function Header() {
           Bite<span className="wordmark-accent">Fetch</span>
         </span>
       </Link>
+      {status === 'authenticated' && (
+        <span className="user-chip">
+          <span className="user-avatar" aria-hidden="true">
+            {profile?.fullName?.trim().charAt(0).toUpperCase() || '?'}
+          </span>
+          <span className="user-note-hi">Hi,</span>
+          <span className="user-name">{profile?.fullName}</span>
+          {user && user.role !== 'customer' && (
+            <span className="user-role">{user.role}</span>
+          )}
+        </span>
+      )}
       <nav className="header-nav">
         {status === 'authenticated' && (
           <>
@@ -34,15 +46,6 @@ export function Header() {
                 <CartButton />
               </>
             )}
-            <span className="user-chip" title={profile?.fullName}>
-              <span className="user-avatar" aria-hidden="true">
-                {profile?.fullName?.trim().charAt(0).toUpperCase() || '?'}
-              </span>
-              <span className="user-name">{profile?.fullName}</span>
-              {user && user.role !== 'customer' && (
-                <span className="user-role">{user.role}</span>
-              )}
-            </span>
             <button type="button" className="header-btn header-btn--ghost" onClick={logout}>
               Log out
             </button>

@@ -46,7 +46,7 @@ function blockersFor(cart: Cart): string[] {
     if (!cart.meetsMinOrder) {
         const missing = formatPrice(cart.minOrderMinor - cart.subtotalMinor, cart.currency);
         const minimum = formatPrice(cart.minOrderMinor, cart.currency);
-        list.push(`Add ${missing} more to reach the minimum order of ${minimum}.`);
+        list.push(`Your order subtotal has to be at least ${minimum} (delivery not included). Add ${missing} more in items.`);
     }
     if (!cart.address) {
         list.push('Choose a delivery address.');
