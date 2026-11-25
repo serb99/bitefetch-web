@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
 import { ApiError } from '../api/http';
-import { getOrder, getOrderTracking, getOrderRoute, type Order, type OrderStatus,
+import { cancelOrder, getOrder, getOrderTracking, getOrderRoute, type Order, type OrderStatus,
          type OrderTracking, type OrderRoute } from '../api/orders';
 import { CourierMap } from '../components/CourierMap';
 import { DeliveredCelebration } from '../components/DeliveredCelebration';
 import { PaymentSection } from '../components/PaymentSection';
+import { RepeatOrderButton } from '../components/RepeatOrderButton';
 import { formatPrice } from '../utils/formatPrice';
 import { CANCEL_REASON_TEXT, STATUS_TEXT } from '../utils/orderStatus';
 
@@ -38,6 +39,10 @@ function newer(prev: Order | null, next: Order): Order {
 
 function OrderView({ orderId, initialClientSecret }: { orderId: string; initialClientSecret: string | null }) {
     const { refresh: refreshCart } = useCart();
+    const navigate = useNavigate();
+    // After the full-screen celebration: back to Home to order again. A push, not a replace,
+    // so Back still returns to this order (which then shows only the "Order completed!" card).
+    const goHome = useCallback(() => navigate('/'), [navigate]);
     const [order, setOrder] = useState<Order | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -127,8 +132,12 @@ function OrderView({ orderId, initialClientSecret }: { orderId: string; initialC
             <h1>Order {order.orderCode}</h1>
             <p><strong>{STATUS_TEXT[order.status]}</strong></p>
             <EndedNote order={order} />
+            {canCancel(order) && <CustomerCancel order={order} onOrderChange={applyOrder} />}
             {TRACKED_STATUSES.includes(order.status) && <LiveTracking orderId={order.id} />}
-            {order.status === 'delivered' && <DeliveredCelebration animate={justDelivered} />}
+            {order.status === 'delivered' && (
+                <DeliveredCelebration animate={justDelivered} onFinished={goHome} />
+            )}
+            {FINAL_STATUSES.includes(order.status) && <RepeatOrderButton orderId={order.id} order={order} />}
             <p>
                 From <Link to={`/restaurants/${order.restaurant.id}`}>{order.restaurant.name}</Link>, placed{' '}
                 {dateTime.format(new Date(order.createdAt))}
@@ -242,17 +251,74 @@ function LiveTracking({ orderId }: { orderId: string }) {
 }
 
 // Why the order ended, and what happens to the money and the cart.
+// Why the order ended, the restaurant's note, and what happened to the money.
+// (The Repeat order button below it replaces the old "go to your cart" link: the server restores the cart
+// only for some endings, and only into an empty cart.)
 function EndedNote({ order }: { order: Order }) {
-     if (order.status !== 'cancelled' && order.status !== 'expired') {
+    if (order.status !== 'cancelled' && order.status !== 'expired' && order.status !== 'rejected') {
         return null;
     }
     const reason = order.cancelReason ? CANCEL_REASON_TEXT[order.cancelReason] : undefined;
+    // The admin's reason is written for the audit trail, not for the customer
+    const note = order.cancelReason !== 'admin_cancelled' ? order.cancelNote : null;
     return (
-        <p>
-            {reason && <>{reason} </>}
-            {order.paymentStatus === 'voided' && <>The amount held on your card was released. </>}
-            <Link to="/cart">Go to your cart</Link> to order again.
-        </p>
+        <>
+            <p>
+                {reason && <>{reason} </>}
+                {order.paymentStatus === 'voided' && <>The amount held on your card was released.</>}
+            </p>
+            {note && <blockquote>“{note}”</blockquote>}
+        </>
+    );
+}
+
+// Customer cancel after payment: T9 while the restaurant has not answered (placed), and T18 when the
+// courier search gave up (no_courier) and nobody is assigned. A courier can accept at the same moment:
+// the API then answers 409 ORDER_NOT_CANCELLABLE and the next poll shows the courier.
+function canCancel(order: Order): boolean {
+    if (order.status === 'placed') return true;
+    return (order.status === 'accepted' || order.status === 'ready_for_pickup') && order.dispatchState === 'no_courier';
+}
+
+function CustomerCancel({ order, onOrderChange }: { order: Order; onOrderChange: (o: Order) => void }) {
+    const [cancelling, setCancelling] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const noCourier = order.dispatchState === 'no_courier';
+
+    async function handleCancel() {
+        if (!window.confirm('Cancel this order? The amount held on your card will be released.')) {
+            return;
+        }
+        setCancelling(true);
+        setError(null);
+        try {
+            onOrderChange(await cancelOrder(order.id));
+        } catch (err) {
+            if (err instanceof ApiError && err.code === 'ORDER_NOT_CANCELLABLE') {
+                // the API's message says why: "A courier just accepted this order" or
+                // "This order can no longer be cancelled"; the next poll shows the new state
+                setError(`${err.message}.`);
+            } else {
+                setError('Could not cancel the order, try again.');
+            }
+        } finally {
+            setCancelling(false);
+        }
+    }
+
+    return (
+        <div>
+            {noCourier && (
+                <p>
+                    We could not find a courier for your order yet. We keep trying as couriers come online;
+                    you can wait or cancel it.
+                </p>
+            )}
+            <button type="button" onClick={() => void handleCancel()} disabled={cancelling}>
+                {cancelling ? 'Cancelling...' : 'Cancel order'}
+            </button>
+            {error && <p role="alert">{error}</p>}
+        </div>
     );
 }
 

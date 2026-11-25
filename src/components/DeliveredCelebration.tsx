@@ -1,8 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './DeliveredCelebration.css';
 
 // A fry dips into ketchup and gets bitten twice, crumbs flying, then "Order completed!" pops in.
-// Played once, only when the order page sees the order change to delivered (animate = true).
+// Played once, only when the order page sees the order change to delivered (animate = true): full screen,
+// then it fades away and onFinished sends the customer home. Otherwise only the "Order completed!" card.
 
 const INK = '#3A1A12';
 const FRY = '#FFCB45';
@@ -92,8 +94,6 @@ function FryScene({ t }: { t: number }) {
         return s >= 0 && s < 0.15 ? sum + 2.5 * Math.sin((s / 0.15) * Math.PI) : sum;
     }, 0);
 
-    const tip = toWorld(fry, 0, 30);
-
     // A ketchup drop falling back into the cup after the dip
     const dripS = (t - 1.05) / 0.35;
     const drip = dripS >= 0 && dripS <= 1 ? { x: 60, y: 76 + 24 * dripS * dripS, opacity: 1 - dripS * 0.6 } : null;
@@ -114,11 +114,6 @@ function FryScene({ t }: { t: number }) {
             ketchup: crumb.ketchup,
             opacity: n(1 - clamp01((s - CRUMB_LIFE_S * 0.6) / (CRUMB_LIFE_S * 0.4))),
         }));
-    });
-
-    const chomps = BITES.map((at) => {
-        const s = (t - at) / 0.45;
-        return s >= 0 && s <= 1 ? { scale: n(0.6 + 0.6 * Math.min(1, s * 4)), opacity: n(1 - s * s) } : null;
     });
 
     return (
@@ -191,41 +186,72 @@ function FryScene({ t }: { t: number }) {
                     opacity={c.opacity}
                 />
             ))}
-
-            {chomps.map((chomp, i) =>
-                chomp ? (
-                    <text
-                        key={i}
-                        className="fry-chomp"
-                        x={n(tip.x + 14)}
-                        y={n(tip.y - 4 - i * 6)}
-                        transform={`rotate(-12 ${n(tip.x + 14)} ${n(tip.y - 4 - i * 6)})`}
-                        fontSize={n(13 * chomp.scale)}
-                        opacity={chomp.opacity}
-                    >
-                        CHOMP!
-                    </text>
-                ) : null
-            )}
         </svg>
     );
 }
 
-interface DeliveredCelebrationProps {
-    animate: boolean; // true only when the page saw the order become delivered just now
+// Full-screen timeline: scene 0-2.6 s (message pops at 2.3), hold, fade out, then onFinished.
+// FADE_START_S and FADE_S must match the delivered-overlay-out animation in the CSS.
+const FADE_START_S = 4.2;
+const FADE_S = 0.6;
+
+function Message() {
+    return (
+        <div className="delivered-message">
+            <p className="delivered-title">Order completed!</p>
+            <p className="delivered-text">Your food has arrived. Enjoy your meal!</p>
+        </div>
+    );
 }
 
-export function DeliveredCelebration({ animate }: DeliveredCelebrationProps) {
-    const t = usePlayOnce(animate, DURATION_S);
-    const playing = t !== null;
+// Over the whole page (portal into body, so the sticky header and the page's layout cannot clip it).
+// A click or Escape skips the wait. The timer is cleared on unmount: leaving the page never redirects later.
+function DeliveredOverlay({ onFinished }: { onFinished: () => void }) {
+    const t = usePlayOnce(true, DURATION_S);
+    const finished = useRef(false);
+    const finish = useCallback(() => {
+        if (finished.current) return;   // the timer and a click can both fire
+        finished.current = true;
+        onFinished();
+    }, [onFinished]);
 
-    return (
-        <section className={`delivered${playing ? ' delivered--animated' : ''}`} role="status">
-            {playing && <FryScene t={t} />}
-            <div className="delivered-message">
-                <p className="delivered-title">Order completed!</p>
-                <p className="delivered-text">Your food has arrived. Enjoy your meal!</p>
-            </div>
-        </section>
+    useEffect(() => {
+        const timer = window.setTimeout(finish, (FADE_START_S + FADE_S) * 1000);
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') finish();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [finish]);
+
+    return createPortal(
+        <div className="delivered-overlay" role="status" onClick={finish}>
+            <section className={`delivered delivered--big${t !== null ? ' delivered--animated' : ''}`}>
+                {t !== null && <FryScene t={t} />}
+                <Message />
+                <p className="delivered-skip">Click anywhere to continue</p>
+            </section>
+        </div>,
+        document.body,
     );
+}
+
+interface DeliveredCelebrationProps {
+    animate: boolean;           // true only when the page saw the order become delivered just now
+    onFinished?: () => void;    // after the full-screen celebration faded out (the page redirects)
+}
+
+export function DeliveredCelebration({ animate, onFinished }: DeliveredCelebrationProps) {
+    // Opened on an order that was already delivered: just the card, no overlay, no redirect
+    if (!animate || !onFinished) {
+        return (
+            <section className="delivered" role="status">
+                <Message />
+            </section>
+        );
+    }
+    return <DeliveredOverlay onFinished={onFinished} />;
 }

@@ -58,6 +58,8 @@ function messageFor(err: unknown, currency: string): string {
             return 'Your cart is empty.';
         case 'CART_NO_ADDRESS':
             return 'Choose a delivery address first.';
+        case 'NO_COURIER_NEARBY':
+            return 'No couriers are available near this restaurant right now. Try again in a few minutes.';
     }
     return 'Something went wrong, try again.';
 }

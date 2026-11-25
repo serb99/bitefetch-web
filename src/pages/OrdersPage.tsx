@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
-import { listOrders, type OrderSummary } from '../api/orders';
+import { listOrders, type OrderStatus, type OrderSummary } from '../api/orders';
+import { RepeatOrderButton } from '../components/RepeatOrderButton';
 import { formatPrice } from '../utils/formatPrice';
 import { STATUS_TEXT } from '../utils/orderStatus';
 
 const PAGE_SIZE = 20;
+// Finished orders can be repeated; an active one is still on its way
+const FINAL_STATUSES: OrderStatus[] = ['delivered', 'cancelled', 'rejected', 'expired'];
 
 const dateTime = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -83,6 +86,7 @@ export default function OrdersPage() {
                                 {o.itemCount === 1 ? 'product' : 'products'} · {formatPrice(o.totalMinor, o.currency)} ·{' '}
                                 {STATUS_TEXT[o.status]}
                             </div>
+                            {FINAL_STATUSES.includes(o.status) && <RepeatOrderButton orderId={o.id} />}
                         </li>
                     ))}
                 </ul>

@@ -24,15 +24,6 @@
   overflow: visible;
 }
 
-.fry-chomp {
-  fill: var(--cel-red);
-  stroke: var(--cel-ink);
-  stroke-width: 0.8;
-  paint-order: stroke;
-  font-family: 'Baloo 2', system-ui, sans-serif;
-  font-weight: 800;
-}
-
 .delivered-title {
   margin: 0;
   font-size: 1.6rem;
@@ -55,8 +46,75 @@
   to   { opacity: 1; transform: scale(1) rotate(0); }
 }
 
+/* ---------- Full screen (seen live) ---------- */
+
+/* Covers everything, the sticky header too (z-index 10). Fades in, holds, fades out at 4.2 s for 0.6 s:
+   keep these two numbers in sync with FADE_START_S and FADE_S in DeliveredCelebration.tsx. */
+.delivered-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 45%, #fff3c4 0 30%, transparent 70%),
+    #ffe08f;   /* the header's yellow */
+  cursor: pointer;
+  animation:
+    delivered-overlay-in 0.3s ease-out both,
+    delivered-overlay-out 0.6s ease-in 4.2s forwards;
+}
+
+@keyframes delivered-overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes delivered-overlay-out {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(1.04); }
+}
+
+/* The same card, bigger and without its box: the whole screen is the card now */
+.delivered--big {
+  max-width: none;
+  margin: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.delivered--big .fry-scene {
+  width: min(55vmin, 340px);
+  height: min(55vmin, 340px);
+}
+
+.delivered--big .delivered-title {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  text-shadow: 3px 3px 0 #fffaf0;
+}
+
+.delivered--big .delivered-text {
+  font-size: 1.2rem;
+}
+
+.delivered-skip {
+  margin: 18px 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.6;
+  animation: delivered-pop 0.4s ease-out 2.8s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .delivered--animated .delivered-message {
+  .delivered--animated .delivered-message,
+  .delivered-skip {
+    animation: none;
+  }
+
+  /* no fade: the overlay just disappears when the page redirects */
+  .delivered-overlay {
     animation: none;
   }
 }

@@ -16,4 +16,14 @@ export const CANCEL_REASON_TEXT: Record<string, string> = {
     payment_window: 'Not paid in time.',
     too_many_attempts: 'Too many declined cards.',
     abandoned_checkout: 'You cancelled the payment.',
+    customer_cancelled: 'You cancelled the order.',
+    no_courier: 'You cancelled the order because no courier was found.',
+    restaurant_timeout: 'The restaurant did not answer in time.',
+    admin_cancelled: 'Cancelled by BiteFetch support.',
+    // the restaurant's reasons (reject, or cancel while preparing)
+    out_of_stock: 'The restaurant ran out of something you ordered.',
+    too_busy: 'The restaurant is too busy right now.',
+    closing_soon: 'The restaurant is closing soon.',
+    kitchen_issue: 'The restaurant had a problem in the kitchen.',
+    other: 'The restaurant could not prepare your order.',
 };

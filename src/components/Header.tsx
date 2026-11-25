@@ -32,9 +32,6 @@ export function Header() {
           </span>
           <span className="user-note-hi">Hi,</span>
           <span className="user-name">{profile?.fullName}</span>
-          {user && user.role !== 'customer' && (
-            <span className="user-role">{user.role}</span>
-          )}
         </span>
       )}
       <nav className="header-nav">
@@ -45,6 +42,11 @@ export function Header() {
                 <OrdersButton />
                 <CartButton />
               </>
+            )}
+            {user?.role === 'restaurant_owner' && (
+              <Link to="/owner/orders" className="header-btn header-btn--primary">
+                Kitchen board
+              </Link>
             )}
             <button type="button" className="header-btn header-btn--ghost" onClick={logout}>
               Log out

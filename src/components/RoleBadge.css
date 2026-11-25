@@ -1,0 +1,117 @@
+/* A staff ID card on a metal clip, in the header's cartoon style (ink outline, hard offset shadow). */
+
+.role-badge {
+  --badge-ink: #3a1a12;
+  --badge-fill: #fffaf0;
+  --badge-band: #e02f3c;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 8px;      /* room above for the clip */
+  padding: 14px 18px 10px 12px;
+  border: 3px solid var(--badge-ink);
+  border-radius: 12px;
+  /* coloured band across the top, like a printed ID card */
+  background: linear-gradient(180deg, var(--badge-band) 0 9px, var(--badge-fill) 9px);
+  box-shadow: 4px 4px 0 var(--badge-ink);
+  color: var(--badge-ink);
+  font-family: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  transform: rotate(-2deg);
+  transform-origin: 50% -14px;  /* swings from the clip */
+  user-select: none;
+}
+
+/* The clip: a small metal tab above the card with a slot in it */
+.role-badge-clip {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  width: 26px;
+  height: 14px;
+  margin-left: -13px;
+  border: 3px solid var(--badge-ink);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: #cfd6dc;
+}
+
+.role-badge-clip::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 10px;
+  height: 3px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: var(--badge-ink);
+}
+
+/* The "photo" square: the role's icon */
+.role-badge-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--badge-ink);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.role-badge-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.role-badge-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.role-badge-title {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.role-badge-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+/* One colour per role: the band, the card and the icon frame */
+.role-badge--restaurant_owner {
+  --badge-band: #e02f3c;
+  --badge-fill: #fff1e6;
+}
+
+.role-badge--courier {
+  --badge-band: #1e88e5;   /* the route blue from the courier map */
+  --badge-fill: #eaf4ff;
+}
+
+.role-badge--admin {
+  --badge-band: #6a3fb5;
+  --badge-fill: #f3edff;
+}
+
+/* A little swing on hover, like a badge on a lanyard */
+@media (prefers-reduced-motion: no-preference) {
+  .role-badge:hover {
+    animation: role-badge-swing 0.9s ease-in-out;
+  }
+}
+
+@keyframes role-badge-swing {
+  0%   { transform: rotate(-2deg); }
+  25%  { transform: rotate(4deg); }
+  50%  { transform: rotate(-4deg); }
+  75%  { transform: rotate(1.5deg); }
+  100% { transform: rotate(-2deg); }
+}

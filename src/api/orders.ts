@@ -4,7 +4,9 @@ export type OrderStatus =
     | 'pending_payment' | 'placed' | 'accepted' | 'ready_for_pickup'
     | 'picked_up' | 'delivered' | 'cancelled' | 'rejected' | 'expired';
 
-export type PaymentStatus = 'pending' | 'authorized' | 'voided' | 'captured' | 'capture_failed';
+export type DispatchState = 'not_started' | 'searching' | 'no_courier' | 'assigned';
+
+export type PaymentStatus ='pending' | 'authorized' | 'voided' | 'captured' | 'capture_failed';
 
 export interface OrderItem {
     menuItemId: string | null;   // null if the menu item was deleted later
@@ -39,6 +41,9 @@ export interface Order {
     maxPaymentAttempts: number;  // at this number the order expires (platform setting)
     lastPaymentError: string | null;  // Stripe's message for the last decline, safe to show
     cancelReason: string | null;      // payment_window, too_many_attempts, abandoned_checkout, ...
+    cancelNote: string | null;        // free text given with the cancel or the reject
+    // no_courier: the courier search gave up; with no courier assigned the customer may cancel (T18)
+    dispatchState: DispatchState;
     createdAt: string;
 }
 
