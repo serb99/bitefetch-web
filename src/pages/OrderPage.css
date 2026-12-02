@@ -1,0 +1,460 @@
+/* Order page (/orders/:id). Background, font and padding come from .cartoon-page (index.css).
+   Prefix order- (singular): orders- belongs to the header's Orders button (OrdersButton.css).
+   The payment card is PaymentSection.css (pay-). The tracking map, chat, cancel and celebration parts of the
+   other statuses are not styled yet. */
+
+.order-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+}
+
+.order-wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.order-message {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.order-alert {
+  padding: 8px 12px;
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  background: #ffe1e3;
+}
+
+.order-muted {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+/* ---------- "← All orders" ---------- */
+
+.order-back {
+  display: inline-flex;
+  margin-bottom: 18px;
+  padding: 4px 14px 2px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.order-back:hover {
+  transform: translate(-1px, -2px) rotate(-2deg);
+  box-shadow: 5px 5px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.order-back:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.order-page a:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------- Cards ---------- */
+
+.order-card {
+  padding: 20px 24px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+/* Header: code, status, restaurant */
+.order-head {
+  margin-bottom: 22px;
+}
+
+.order-head-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.order-head h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+  line-height: 1.05;
+  font-weight: 800;
+}
+
+.order-status {
+  padding: 2px 12px 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  transform: rotate(-2deg);
+}
+
+.order-status--pending_payment {
+  background: #fff3b0;
+}
+
+.order-status--placed,
+.order-status--accepted,
+.order-status--ready_for_pickup,
+.order-status--picked_up {
+  background: #d9efff;
+}
+
+.order-status--delivered {
+  background: #c9f2d6;
+  color: #1c6b3c;
+}
+
+.order-status--cancelled,
+.order-status--rejected,
+.order-status--expired {
+  background: #e9e1d8;
+  color: #6b5a50;
+}
+
+.order-from {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+
+.order-from a {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+}
+
+/* ---------- Layouts ---------- */
+
+/* Waiting for payment: summary | payment */
+.order-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* Every other status: one column */
+.order-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Actions: what is happening, chat, cancel ---------- */
+
+.order-hint {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* no courier found yet: a yellow sticky note */
+.order-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px 4px 14px 4px;
+  background: #fff3b0;
+  box-shadow: 2px 3px 0 rgba(58, 26, 18, 0.25);
+  font-weight: 600;
+  transform: rotate(-0.6deg);
+}
+
+.order-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 14px;
+}
+
+.order-action .order-alert {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+
+.order-cancel-hint {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+}
+
+.order-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.order-btn:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.order-btn:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.order-btn:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+.order-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.order-btn--chat {
+  background: #fff;
+  color: var(--ink);
+}
+
+.order-btn--chat:hover:not(:disabled) {
+  background: var(--yellow);
+}
+
+/* a real choice here, but not the main one: ink outline, red text */
+.order-btn--cancel {
+  background: var(--cream);
+  color: #9e1623;
+}
+
+.order-btn--cancel:hover:not(:disabled) {
+  background: #ffe1e3;
+}
+
+/* RepeatOrderButton (shared with the orders list, no classes of its own): styled from here as the card's red main
+   button; its error / "added, except ..." lines under it */
+.order-repeat {
+  max-width: 100%;
+}
+
+.order-repeat button {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 22px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--red);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.order-repeat button::before {
+  content: '🔁';
+  margin-right: 8px;
+  text-shadow: none;
+}
+
+.order-repeat button:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: #f03b48;
+}
+
+.order-repeat button:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.order-repeat button:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+.order-repeat button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.order-repeat p {
+  max-width: 420px;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.order-repeat p[role='alert'] {
+  border: 2.5px solid #9e1623;
+  background: #ffe1e3;
+  color: #7a1019;
+}
+
+/* "Added to your cart, except ..." */
+.order-repeat p[role='status'] {
+  border: 2.5px solid var(--ink);
+  background: #fff3b0;
+}
+
+.order-repeat p a {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+}
+
+/* ---------- Why the order ended ---------- */
+
+.order-ended {
+  background: #f4efe9;
+}
+
+.order-ended p {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.order-ended blockquote {
+  margin: 10px 0 0;
+  padding: 6px 14px;
+  border-left: 4px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* ---------- Summary ---------- */
+
+.order-summary h2 {
+  margin: 0 0 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.order-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-items li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 2px dashed rgba(58, 26, 18, 0.2);
+}
+
+.order-item-qty {
+  min-width: 2.2em;
+  font-weight: 800;
+  color: var(--red);
+}
+
+.order-item-name {
+  flex: 1;
+  font-weight: 700;
+}
+
+.order-item-price {
+  font-weight: 800;
+}
+
+.order-totals {
+  margin: 12px 0 0;
+}
+
+.order-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.order-totals dt {
+  font-weight: 700;
+}
+
+.order-totals dd {
+  margin: 0;
+  font-weight: 800;
+}
+
+.order-total {
+  margin-top: 8px !important;
+  font-size: 1.35rem;
+}
+
+.order-total dd {
+  color: var(--red);
+}
+
+.order-address {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(58, 26, 18, 0.25);
+}
+
+.order-address h3 {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.order-address p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 800px) {
+  .order-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .order-card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-back,
+  .order-btn,
+  .order-repeat button {
+    transition: none;
+  }
+
+  .order-back:hover,
+  .order-btn:hover:not(:disabled),
+  .order-repeat button:hover:not(:disabled) {
+    transform: none;
+  }
+}

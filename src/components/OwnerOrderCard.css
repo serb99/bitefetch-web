@@ -1,0 +1,250 @@
+/* One order on the kitchen board (OwnerOrderCard): a white order ticket. Prefix kcard-. Uses the colour variables
+   of .board-page, with fallbacks. Its reject / cancel form is ReasonForm.css. */
+
+.kcard {
+  --k-ink: var(--ink, #3a1a12);
+  --k-red: var(--red, #e02f3c);
+  --k-yellow: var(--yellow, #ffcb45);
+  --k-green: var(--green, #2f9e5b);
+
+  padding: 12px 14px 14px;
+  border: 3px solid var(--k-ink);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--k-ink);
+  color: var(--k-ink);
+  transition: opacity 0.15s ease;
+}
+
+/* An action of this card is running */
+.kcard.is-busy {
+  opacity: 0.65;
+}
+
+/* ---------- Head: code, price, time ---------- */
+
+.kcard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.kcard-code {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.kcard-price {
+  color: var(--k-red);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.kcard-placed {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.65;
+}
+
+/* ---------- Timer pill ---------- */
+
+.kcard-timing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 2px 12px 0;
+  border: 2.5px solid var(--k-ink);
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kcard-timing--calm {
+  background: #fff3b0;
+}
+
+.kcard-timing--wait {
+  background: #d9efff;
+}
+
+.kcard-timing--urgent {
+  border-color: #9e1623;
+  background: var(--k-red);
+  color: #fff;
+  animation: kcard-pulse 1s ease-in-out infinite;
+}
+
+@keyframes kcard-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+/* ---------- Dishes, like a receipt ---------- */
+
+.kcard-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 2px dashed rgba(58, 26, 18, 0.25);
+  list-style: none;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.kcard-items li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.kcard-qty {
+  flex: none;
+  min-width: 34px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #fff1cf;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ---------- Actions ---------- */
+
+.kcard-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(58, 26, 18, 0.25);
+}
+
+.kcard-prep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.kcard-prep select {
+  flex: 1;
+  padding: 5px 34px 3px 12px;
+  border: 2.5px solid var(--k-ink);
+  border-radius: 12px;
+  appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%233a1a12' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 14px 14px,
+    #fff;
+  color: var(--k-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kcard-prep select:focus-visible {
+  outline: 3px dashed var(--k-red);
+  outline-offset: 2px;
+}
+
+.kcard-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kcard-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px 4px;
+  border: 3px solid var(--k-ink);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--k-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.kcard-btn:hover:not(:disabled) {
+  transform: translate(-1px, -2px) rotate(-2deg);
+  box-shadow: 5px 5px 0 var(--k-ink);
+}
+
+.kcard-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--k-ink);
+  transition-duration: 0.05s;
+}
+
+.kcard-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* The main step for this status: big and green */
+.kcard-btn--go {
+  flex: 1;
+  background: var(--k-green);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--k-ink);
+}
+
+.kcard-btn--go:hover:not(:disabled) {
+  background: #38b368;
+}
+
+/* Reject / cancel: a real choice, not the main one */
+.kcard-btn--no {
+  background: #fffaf0;
+  color: #9e1623;
+}
+
+.kcard-btn--no:hover:not(:disabled) {
+  background: #ffe1e3;
+}
+
+.kcard-btn--quiet {
+  align-self: flex-start;
+  background: #fff;
+  color: var(--k-ink);
+}
+
+.kcard-btn--quiet:hover:not(:disabled) {
+  background: var(--k-yellow);
+}
+
+.kcard-pending {
+  margin: 0;
+  padding: 8px 12px;
+  border: 2.5px solid var(--k-ink);
+  border-radius: 4px 4px 14px 4px;
+  background: #fff3b0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kcard,
+  .kcard-btn {
+    transition: none;
+  }
+
+  .kcard-timing--urgent {
+    animation: none;
+  }
+
+  .kcard-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}

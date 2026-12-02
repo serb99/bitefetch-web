@@ -38,11 +38,15 @@ export function NearbyRestaurants({ place }: { place: OsmPlace }){
         <ul>
             {restaurants.map((r) => (
                 <li key={r.id}>
-                    <Link to={`/restaurants/${r.id}`}>{r.name}</Link>
-                    <div>{r.address}</div>
-                    <div>
-                        {r.distanceKm} km {r.orderable ? '' : '· closed now'}
-                    </div>
+                    {/* The whole card is the link: one big target, easy to tap on a phone. Still a link (not a button)
+                        because it navigates: long-press / middle-click "open in new tab" keeps working. */}
+                    <Link to={`/restaurants/${r.id}`} className="restaurant-card">
+                        <span className="restaurant-card-name">{r.name}</span>
+                        {r.address && <span className="restaurant-card-address">{r.address}</span>}
+                        <span className="restaurant-card-meta">
+                            {r.distanceKm} km{r.orderable ? '' : ' · closed now'}
+                        </span>
+                    </Link>
                 </li>
             ))}
         </ul>

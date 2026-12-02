@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { BoardOrder, CancelReason, ReasonBody, RejectBody, RejectReason } from '../api/ownerOrders';
 import { ReasonForm, type ReasonOption, type SoldOutChoice } from './ReasonForm';
 import { formatPrice } from '../utils/formatPrice';
+import './OwnerOrderCard.css';
 
 const REJECT_REASONS: ReasonOption<RejectReason>[] = [
     { value: 'out_of_stock', label: 'Out of stock' },
@@ -32,27 +33,39 @@ function secondsUntil(iso: string | null, now: number): number | null {
     return iso === null ? null : (new Date(iso).getTime() - now) / 1000;
 }
 
-// The line under the order code: what the kitchen has to watch for this status.
+// Under 60 s to answer a new order: the timer turns red and pulses
+const URGENT_S = 60;
+
+// The pill under the order code: what the kitchen has to watch for this status.
+// tone: calm (time left), urgent (almost out / late), wait (ready, courier not here yet)
 function Timing({ order, now }: { order: BoardOrder; now: number }) {
+    const pill = (tone: 'calm' | 'urgent' | 'wait', children: ReactNode) => (
+        <p className={`kcard-timing kcard-timing--${tone}`}>
+            <span aria-hidden="true">⏱</span> {children}
+        </p>
+    );
     if (order.status === 'placed') {
         const left = secondsUntil(order.acceptDeadline, now);
         if (left === null) return null;
         // The API drops past-deadline orders from the board on the next poll
-        return <p>{left > 0 ? <>Answer within <strong>{mmss(left)}</strong></> : 'Time is up'}</p>;
+        return left > 0
+            ? pill(left < URGENT_S ? 'urgent' : 'calm', <>Answer within <strong>{mmss(left)}</strong></>)
+            : pill('urgent', 'Time is up');
     }
     if (order.status === 'accepted') {
         const left = secondsUntil(order.estimatedReadyAt, now);
         if (left === null) return null;
-        return (
-            <p>
+        return pill(
+            left >= 0 ? 'calm' : 'urgent',
+            <>
                 Ready at {time.format(new Date(order.estimatedReadyAt!))}{' '}
-                {left >= 0 ? `(${mmss(left)} left)` : <strong>(late by {mmss(-left)})</strong>}
-            </p>
+                {left >= 0 ? <strong>{mmss(left)} left</strong> : <strong>late by {mmss(-left)}</strong>}
+            </>,
         );
     }
     const waiting = secondsUntil(order.readyAt, now);
     if (waiting === null) return null;
-    return <p>Waiting for the courier for {mmss(-waiting)}</p>;
+    return pill('wait', <>Courier on the way · waiting <strong>{mmss(-waiting)}</strong></>);
 }
 
 type OpenForm = 'reject' | 'cancel' | 'cancel-request' | null;
@@ -91,46 +104,70 @@ export function OwnerOrderCard({ order, now, busy, onAccept, onReject, onReady, 
     }
 
     return (
-        <article style={{ border: '1px solid #ccc', padding: '0.5rem', marginBottom: '0.5rem' }}>
-            <header>
-                <strong>{order.orderCode}</strong> · {formatPrice(order.subtotalMinor, order.currency)} · placed{' '}
-                {time.format(new Date(order.placedAt))}
+        <article className={`kcard${busy ? ' is-busy' : ''}`} aria-busy={busy}>
+            <header className="kcard-head">
+                <strong className="kcard-code">{order.orderCode}</strong>
+                <span className="kcard-price">{formatPrice(order.subtotalMinor, order.currency)}</span>
+                <span className="kcard-placed">placed {time.format(new Date(order.placedAt))}</span>
             </header>
             <Timing order={order} now={now} />
-            <ul>
+            <ul className="kcard-items">
                 {order.items.map((item, i) => (
                     // Items have no id in the board answer; the order of the list never changes
-                    <li key={i}>{item.quantity} × {item.name}</li>
+                    <li key={i}>
+                        <span className="kcard-qty">{item.quantity}×</span> {item.name}
+                    </li>
                 ))}
             </ul>
 
             {form === null && order.status === 'placed' && (
-                <div>
-                    <label>
-                        Prep time{' '}
+                <div className="kcard-actions">
+                    <label className="kcard-prep">
+                        Prep time
                         <select value={prep} onChange={(e) => setPrep(e.target.value)} disabled={busy}>
                             <option value="">Default</option>
                             {PREP_OPTIONS.map((m) => <option key={m} value={m}>{m} min</option>)}
                         </select>
-                    </label>{' '}
-                    <button type="button" disabled={busy} onClick={() => void onAccept(prep ? Number(prep) : undefined)}>
-                        Accept
-                    </button>{' '}
-                    <button type="button" disabled={busy} onClick={() => setForm('reject')}>Reject</button>
+                    </label>
+                    <div className="kcard-buttons">
+                        <button
+                            type="button"
+                            className="kcard-btn kcard-btn--go"
+                            disabled={busy}
+                            onClick={() => void onAccept(prep ? Number(prep) : undefined)}
+                        >
+                            ✓ Accept
+                        </button>
+                        <button type="button" className="kcard-btn kcard-btn--no" disabled={busy} onClick={() => setForm('reject')}>
+                            Reject
+                        </button>
+                    </div>
                 </div>
             )}
 
             {form === null && order.status === 'accepted' && (
-                <div>
-                    <button type="button" disabled={busy} onClick={() => void onReady()}>Ready for pickup</button>{' '}
-                    <button type="button" disabled={busy} onClick={() => setForm('cancel')}>Cancel order</button>
+                <div className="kcard-actions">
+                    <div className="kcard-buttons">
+                        <button type="button" className="kcard-btn kcard-btn--go" disabled={busy} onClick={() => void onReady()}>
+                            🛍️ Ready for pickup
+                        </button>
+                        <button type="button" className="kcard-btn kcard-btn--no" disabled={busy} onClick={() => setForm('cancel')}>
+                            Cancel order
+                        </button>
+                    </div>
                 </div>
             )}
 
             {form === null && order.status === 'ready_for_pickup' && (
-                order.cancelRequestPending
-                    ?<p>Cancellation requested, waiting for the admin.</p>
-                    : <button type="button" disabled={busy} onClick={() => setForm('cancel-request')}>Ask to cancel</button>
+                <div className="kcard-actions">
+                    {order.cancelRequestPending
+                        ? <p className="kcard-pending">⏳ Cancellation requested, waiting for the admin.</p>
+                        : (
+                            <button type="button" className="kcard-btn kcard-btn--quiet" disabled={busy} onClick={() => setForm('cancel-request')}>
+                                Ask to cancel
+                            </button>
+                        )}
+                </div>
             )}
 
             {form === 'reject' && (

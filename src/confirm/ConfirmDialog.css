@@ -1,0 +1,171 @@
+/* The app's confirm dialog (ConfirmProvider), instead of the browser's window.confirm. Prefix confirm-.
+   It lives in the browser's top layer (showModal), outside every page, so it sets its own font and colours. */
+
+.confirm-dialog {
+  --c-ink: #3a1a12;
+  --c-red: #e02f3c;
+  --c-yellow: #ffcb45;
+  --c-cream: #fffaf0;
+
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-ink);
+  font-family: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overflow: visible; /* the badge sits on the card's top edge */
+}
+
+.confirm-dialog[open] {
+  animation: confirm-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(58, 26, 18, 0.45);
+  backdrop-filter: blur(2px);
+  animation: confirm-fade 0.2s ease-out;
+}
+
+@keyframes confirm-pop {
+  0% { opacity: 0; transform: translateY(16px) scale(0.92) rotate(-1.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes confirm-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* ---------- The card ---------- */
+
+.confirm-card {
+  padding: 0 26px 22px;
+  margin-top: 40px; /* room for the badge */
+  border: 3px solid var(--c-ink);
+  border-radius: 26px;
+  background: var(--c-cream);
+  box-shadow: 8px 8px 0 var(--c-ink);
+  text-align: center;
+}
+
+.confirm-badge {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: -40px auto 6px;
+  border: 3px solid var(--c-ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff1c4 100%);
+  box-shadow: 4px 4px 0 var(--c-ink);
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.confirm-dialog--danger .confirm-badge {
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ffd9dc 100%);
+}
+
+.confirm-card h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.confirm-message {
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Buttons ---------- */
+
+.confirm-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.confirm-btn {
+  flex: 1;
+  padding: 9px 16px 7px;
+  border: 3px solid var(--c-ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--c-ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.confirm-btn:hover {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--c-ink);
+}
+
+.confirm-btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--c-ink);
+  transition-duration: 0.05s;
+}
+
+.confirm-btn:focus-visible {
+  outline: 3px dashed var(--c-red);
+  outline-offset: 4px;
+}
+
+.confirm-btn--cancel {
+  background: #fff;
+  color: var(--c-ink);
+}
+
+.confirm-btn--cancel:hover {
+  background: var(--c-yellow);
+}
+
+/* default: the friendly yes is yellow; danger: red */
+.confirm-btn--ok {
+  background: var(--c-yellow);
+  color: var(--c-ink);
+}
+
+.confirm-btn--ok:hover {
+  background: #ffd76b;
+}
+
+.confirm-dialog--danger .confirm-btn--ok {
+  background: var(--c-red);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--c-ink);
+}
+
+.confirm-dialog--danger .confirm-btn--ok:hover {
+  background: #f03b48;
+}
+
+@media (max-width: 420px) {
+  .confirm-buttons {
+    flex-direction: column-reverse; /* the answer on top, Cancel under it */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog[open],
+  .confirm-dialog::backdrop {
+    animation: none;
+  }
+
+  .confirm-btn {
+    transition: none;
+  }
+
+  .confirm-btn:hover {
+    transform: none;
+  }
+}

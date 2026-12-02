@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '../api/http';
 import { cancelOrder, getOrderPayment, type Order } from '../api/orders';
 import { PaymentForm } from '../pages/PaymentForm';
+import './PaymentSection.css';
+import { useConfirm } from '../confirm/useConfirm';
 
 interface PaymentSectionProps {
     order: Order;                            // an order in pending_payment
@@ -11,6 +13,7 @@ interface PaymentSectionProps {
 }
 
 export function PaymentSection({ order, initialClientSecret, onOrderChange, onRefresh }: PaymentSectionProps) {
+    const confirm = useConfirm();
     const [clientSecret, setClientSecret] = useState(initialClientSecret);
     const [secretError, setSecretError] = useState<string | null>(null);
     const [secretTry, setSecretTry] = useState(0);  
@@ -47,9 +50,15 @@ export function PaymentSection({ order, initialClientSecret, onOrderChange, onRe
     }
 
     async function handleCancel(){
-        if (!window.confirm('Cancel this order? Your items go back to the cart.')) {
-            return;
-        }
+        const sure = await confirm({
+            title: 'Cancel this order?',
+            message: 'Your items go back to the cart.',
+            confirmLabel: 'Cancel order',
+            cancelLabel: 'Keep it',
+            tone: 'danger',
+            icon: '🧾',
+        });
+        if (!sure) return;
         setCancelling(true);
         setCancelError(null);
         try {
@@ -68,22 +77,30 @@ export function PaymentSection({ order, initialClientSecret, onOrderChange, onRe
     const attemptsLeft = order.maxPaymentAttempts - order.paymentAttempts;
 
     return (
-        <section>
-            <h2>Payment</h2>
-            <p>Time left to pay: <TimeLeft expiresAt={order.paymentExpiresAt} /></p>
+        <section className="pay-card" aria-label="Payment">
+            <div className="pay-head">
+                <h2>Payment</h2>
+                <TimeLeft expiresAt={order.paymentExpiresAt} />
+            </div>
 
             {order.paymentAttempts > 0 && (
-                <p>
-                    Last attempt declined: {order.lastPaymentError ?? 'the payment failed'}.{' '}
-                    {attemptsLeft} {attemptsLeft === 1 ? 'attempt' : 'attempts'} left.
-                </p>
+                <div className="pay-declined">
+                    <strong>Card declined:</strong> {order.lastPaymentError ?? 'the payment failed'}.{' '}
+                    <span className="pay-attempts">
+                        {attemptsLeft} {attemptsLeft === 1 ? 'attempt' : 'attempts'} left
+                    </span>
+                </div>
             )}
 
             {submitted ? (
-                <p>Confirming your payment... this takes a few seconds.</p>
+                <p className="pay-waiting">
+                    <span className="pay-spinner" aria-hidden="true" />
+                    Confirming your payment... this takes a few seconds.
+                </p>
             ) : secretError ? (
-                <p role="alert">
-                    {secretError} <button type="button" onClick={retrySecret}>Try again</button>
+                <p className="pay-alert" role="alert">
+                    {secretError}{' '}
+                    <button type="button" className="pay-retry" onClick={retrySecret}>Try again</button>
                 </p>
             ) : clientSecret ? (
                 <PaymentForm
@@ -94,18 +111,23 @@ export function PaymentSection({ order, initialClientSecret, onOrderChange, onRe
                     onSubmitted={() => setSubmitted(true)}
                 />
             ) : (
-                <p>Loading the payment form...</p>
+                <p className="pay-waiting">
+                    <span className="pay-spinner" aria-hidden="true" />
+                    Loading the payment form...
+                </p>
             )}
 
-            <button type="button" onClick={() => void handleCancel()} disabled={cancelling || submitted}>
+            <button type="button" className="pay-cancel" onClick={() => void handleCancel()} disabled={cancelling || submitted}>
                 {cancelling ? 'Cancelling...' : 'Cancel order'}
             </button>
-            {cancelError && <p role="alert">{cancelError}</p>}
+            {cancelError && <p className="pay-alert" role="alert">{cancelError}</p>}
         </section>
     );
 }
 
-// mm:ss until the payment window closes.
+const HURRY_S = 60;   // the timer turns red in the last minute
+
+// ⏱ mm:ss until the payment window closes.
 function TimeLeft({ expiresAt }: { expiresAt: string }) {
     const [now, setNow] = useState(() => Date.now());
 
@@ -116,8 +138,13 @@ function TimeLeft({ expiresAt }: { expiresAt: string }) {
 
     const seconds = Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000));
     if (seconds === 0) {
-        return <>time is up, closing the order...</>;
+        return <span className="pay-timer pay-timer--hurry">Time is up, closing the order...</span>;
     }
     const minutes = Math.floor(seconds / 60);
-    return <>{minutes}:{String(seconds % 60).padStart(2, '0')}</>;
+    return (
+        // role="timer": screen readers do not announce every second
+        <span className={`pay-timer${seconds <= HURRY_S ? ' pay-timer--hurry' : ''}`} role="timer" aria-label="Time left to pay">
+            <span aria-hidden="true">⏱</span> {minutes}:{String(seconds % 60).padStart(2, '0')}
+        </span>
+    );
 }

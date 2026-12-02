@@ -1,0 +1,497 @@
+/* Addresses page (/addresses). Background, font and padding come from .cartoon-page (index.css). Prefix addr-.
+   The shared UseMyLocation and AddressSearch have no classes of their own: they are styled here only inside
+   .addr-locate / .addr-search (Home styles them under .home, signup under .signup-manual). */
+
+.addr-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+}
+
+.addr-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.addr-page a:focus-visible,
+.addr-page button:focus-visible,
+.addr-page input:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+.addr-message {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* ---------- Title row ---------- */
+
+.addr-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px 20px;
+  margin-bottom: 20px;
+}
+
+.addr-top h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.addr-subtitle {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.addr-count {
+  padding: 2px 12px 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+/* ---------- Problems and notes ---------- */
+
+.addr-problem {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 2.5px solid #9e1623;
+  border-radius: 14px;
+  background: #ffe1e3;
+  color: #7a1019;
+  font-weight: 700;
+}
+
+.addr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 24px;
+  padding: 28px 16px;
+  border: 3px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 24px;
+  background: rgba(255, 250, 240, 0.7);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.addr-empty span {
+  font-size: 2.4rem;
+}
+
+/* sticky notes: the limit, and what "Use my location" found */
+.addr-full,
+.addr-location-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px 4px 14px 4px;
+  background: #fff3b0;
+  box-shadow: 2px 3px 0 rgba(58, 26, 18, 0.25);
+  font-weight: 700;
+}
+
+/* Loading / logged out / wrong role */
+.addr-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 36px auto 0;
+  padding: 22px 28px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.addr-note p {
+  margin: 0;
+}
+
+/* ---------- Saved addresses ---------- */
+
+.addr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.addr-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.addr-card.is-default {
+  background: #fff7dc;
+}
+
+.addr-pin {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cream);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.addr-card.is-default .addr-pin {
+  background: var(--yellow);
+}
+
+.addr-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.addr-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.addr-default {
+  padding: 0 9px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.5;
+  transform: rotate(-3deg);
+}
+
+.addr-line {
+  margin-top: 2px;
+  font-weight: 600;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.addr-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---------- Buttons (the squishy pill) ---------- */
+
+.addr-btn,
+.addr-locate button,
+.addr-search button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.addr-btn:hover:not(:disabled),
+.addr-locate button:hover:not(:disabled),
+.addr-search button:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.addr-btn:active:not(:disabled),
+.addr-locate button:active:not(:disabled),
+.addr-search button:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.addr-btn:disabled,
+.addr-locate button:disabled,
+.addr-search button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* the main action of each step: red */
+.addr-btn--red,
+.addr-locate > div > button:first-child,
+.addr-search form button[type='submit'] {
+  background: var(--red);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.addr-btn--red:hover:not(:disabled),
+.addr-locate > div > button:first-child:hover:not(:disabled),
+.addr-search form button[type='submit']:hover:not(:disabled) {
+  background: var(--red-hover);
+}
+
+.addr-btn--small {
+  padding: 4px 14px 2px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 0.9rem;
+}
+
+.addr-btn--small:hover:not(:disabled) {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.addr-btn--delete {
+  background: var(--cream);
+  color: #9e1623;
+}
+
+.addr-btn--delete:hover:not(:disabled) {
+  background: #ffe1e3;
+}
+
+/* ---------- Add an address ---------- */
+
+.addr-add {
+  padding: 20px 24px 24px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.addr-add h2 {
+  margin: 0 0 14px;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+/* UseMyLocation: a red 📍 pill, its problem line under it */
+.addr-locate > div > button:first-child::before {
+  content: '📍';
+  text-shadow: none;
+}
+
+.addr-locate [role='alert'],
+.addr-search [role='alert'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  background: #ffe1e3;
+  font-weight: 600;
+}
+
+.addr-locate [role='alert'] button {
+  padding: 2px 12px 0;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 0.85rem;
+}
+
+/* "or type it in": a line with the words in the middle */
+.addr-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.addr-or::before,
+.addr-or::after {
+  content: '';
+  flex: 1;
+  border-top: 2px dashed rgba(58, 26, 18, 0.35);
+}
+
+/* AddressSearch: label + input + Search in one row, results as a list of choices */
+.addr-search form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.addr-search label {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.addr-search input,
+.addr-field input {
+  width: 100%;
+  padding: 10px 14px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.addr-search input::placeholder,
+.addr-field input::placeholder {
+  color: rgba(58, 26, 18, 0.4);
+}
+
+.addr-search section > p:not([role]) {
+  margin: 12px 0 0;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.addr-search ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.addr-search ul button {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.addr-search ul button::before {
+  content: '📍';
+}
+
+/* ---------- Step 2: check and save ---------- */
+
+.addr-found {
+  display: inline-flex;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 4px 12px 2px;
+  border: 2.5px solid #1c6b3c;
+  border-radius: 12px;
+  background: #e3f7ea;
+  color: #1c6b3c;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.addr-form-hint {
+  margin: 0 0 14px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.addr-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.addr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.addr-field small {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.addr-field--wide {
+  grid-column: 1 / -1;
+}
+
+.addr-form .addr-problem {
+  margin-bottom: 14px;
+}
+
+.addr-form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 520px) {
+  .addr-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .addr-add {
+    padding: 16px 16px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addr-btn,
+  .addr-locate button,
+  .addr-search button {
+    transition: none;
+  }
+
+  .addr-btn:hover:not(:disabled),
+  .addr-locate button:hover:not(:disabled),
+  .addr-search button:hover:not(:disabled) {
+    transform: none;
+  }
+}

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/http';
 import { getOrder, type Order } from '../api/orders';
 import { useCart } from '../cart/useCart';
+import { useConfirm } from '../confirm/useConfirm';
 
 const MAX_QUANTITY = 50;   // the cart API's limit per line
 
@@ -41,6 +42,7 @@ interface Props {
 // gone is skipped and named; the customer still sees everything in the cart before paying.
 export function RepeatOrderButton({ orderId, order }: Props) {
     const { cart, setItem, clear } = useCart();
+    const confirm = useConfirm();
     const navigate = useNavigate();
     const [working, setWorking] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -54,9 +56,14 @@ export function RepeatOrderButton({ orderId, order }: Props) {
         // confusing, so a non-empty cart is replaced, after asking.
         if (cart && cart.items.length > 0) {
             const from = cart.restaurant ? ` from ${cart.restaurant.name}` : '';
-            if (!window.confirm(`Your cart already has items${from}. Replace them with this order?`)) {
-                return;
-            }
+            const sure = await confirm({
+                title: 'Replace your cart?',
+                message: `Your cart already has items${from}. They are swapped for this order's dishes.`,
+                confirmLabel: 'Replace',
+                cancelLabel: 'Keep my cart',
+                icon: '🛒',
+            });
+            if (!sure) return;
         }
 
         setWorking(true);

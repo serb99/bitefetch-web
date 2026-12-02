@@ -1,0 +1,282 @@
+/* Login page. Background, font and padding come from .cartoon-page (index.css); the same cartoon language as the
+   home and menu pages: ink outlines, offset shadows, red / yellow / cream. */
+
+.login-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* ---------- The card ---------- */
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  margin-top: 36px;
+  padding: 0 32px 26px;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  background: var(--cream);
+  box-shadow: 8px 8px 0 var(--ink);
+  text-align: center;
+}
+
+/* The mascot sits on the card's top edge, in a white circle */
+.login-mascot {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: -54px auto 6px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff6dc 100%);
+  box-shadow: 4px 4px 0 var(--ink);
+  overflow: hidden; /* the getaway stays inside the circle */
+  cursor: pointer;
+}
+
+.login-card h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.login-subtitle {
+  margin: 4px 0 20px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* ---------- Form ---------- */
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.login-field input {
+  width: 100%;
+  padding: 10px 14px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.login-field input:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* Password with the show / hide button inside the field */
+.login-password {
+  position: relative;
+  display: block;
+}
+
+.login-password input {
+  padding-right: 52px;
+}
+
+.login-eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.login-eye:hover {
+  background: #fff1cf;
+}
+
+.login-eye:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 1px;
+}
+
+/* ---------- Problem box ---------- */
+
+.login-problem {
+  padding: 10px 14px;
+  border: 2.5px solid #9e1623;
+  border-radius: 14px;
+  background: #ffe1e3;
+  color: #7a1019;
+  font-weight: 700;
+}
+
+.login-problem p {
+  margin: 0;
+}
+
+.login-problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.login-problem-actions a,
+.login-problem-actions button {
+  padding: 3px 12px 1px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.login-problem-actions a:hover,
+.login-problem-actions button:hover:not(:disabled) {
+  background: var(--yellow);
+}
+
+.login-problem-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---------- Buttons (the same squishy pill as the rest of the app) ---------- */
+
+.login-submit,
+.login-signup-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 20px 9px;
+  background: var(--red);
+  color: #fff;
+  font-size: 1.25rem;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.login-submit:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--red-hover);
+}
+
+.login-submit:active:not(:disabled),
+.login-signup-btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.login-submit:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.login-submit:focus-visible,
+.login-signup-btn:focus-visible,
+.login-forgot:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+/* ---------- Below the form ---------- */
+
+.login-forgot {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.login-signup {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 2px dashed rgba(58, 26, 18, 0.25);
+  font-weight: 700;
+}
+
+.login-signup-btn {
+  padding: 6px 18px 4px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.login-signup-btn:hover {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--yellow);
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 0 18px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-submit,
+  .login-signup-btn {
+    transition: none;
+  }
+
+  .login-submit:hover:not(:disabled),
+  .login-signup-btn:hover {
+    transform: none;
+  }
+}

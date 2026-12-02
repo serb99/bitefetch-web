@@ -36,6 +36,26 @@ const VEHICLE_DRAWING: Record<VehicleType, string> = {
       <path class="pin-yellow" d="M4 21 V16 L8 10 H22 L27 16 V21 Z"/>
       <path class="pin-cream" d="M10 11 H20 L23 16 H8 Z"/>
       <circle class="pin-cream" cx="10" cy="22" r="3"/>
+      <circle class="pin-cream" cx="22" cy="22" r="3"/>`,
+    // Sidewalk robot: a box on six wheels with a flag on a pole (so cars see it) and two eyes
+    robot: `
+      <path class="pin-none" d="M22 13 V4"/>
+      <path class="pin-red" d="M22 4 L28 6 L22 8 Z"/>
+      <rect class="pin-cream" x="5" y="11" width="22" height="11" rx="3"/>
+      <circle class="pin-red" cx="11" cy="16" r="1.6"/>
+      <circle class="pin-red" cx="17" cy="16" r="1.6"/>
+      <circle class="pin-yellow" cx="8" cy="25" r="2.5"/>
+      <circle class="pin-yellow" cx="16" cy="25" r="2.5"/>
+      <circle class="pin-yellow" cx="24" cy="25" r="2.5"/>`,
+    // Robot car: the car with an antenna on the roof and no driver (eyes in the windscreen)
+    robot_car: `
+      <path class="pin-none" d="M15 10 V5"/>
+      <circle class="pin-red" cx="15" cy="4" r="1.8"/>
+      <path class="pin-yellow" d="M4 21 V16 L8 10 H22 L27 16 V21 Z"/>
+      <path class="pin-cream" d="M10 11 H20 L23 16 H8 Z"/>
+      <circle class="pin-red" cx="13" cy="13.5" r="1.2"/>
+      <circle class="pin-red" cx="18" cy="13.5" r="1.2"/>
+      <circle class="pin-cream" cx="10" cy="22" r="3"/>
       <circle class="pin-cream" cx="22" cy="22" r="3"/>`
 };
 
@@ -65,8 +85,18 @@ const HOME_ICON = pinIcon('map-pin--home', HOUSE);
 const COURIER_ICONS: Record<VehicleType, { fresh: DivIcon; stale: DivIcon }> = {
     bike: courierIcons(VEHICLE_DRAWING.bike),
     scooter: courierIcons(VEHICLE_DRAWING.scooter),
-    car: courierIcons(VEHICLE_DRAWING.car)
+    car: courierIcons(VEHICLE_DRAWING.car),
+    robot: courierIcons(VEHICLE_DRAWING.robot),
+    robot_car: courierIcons(VEHICLE_DRAWING.robot_car)
 };
+
+// The same cartoon courier badge for other maps (the admin fleet map, idea #1). Built once at load, like here.
+// Kept in this file on purpose (the drawings live here); the only cost is a full reload instead of a hot update
+// when this file changes in dev.
+// eslint-disable-next-line react-refresh/only-export-components
+export function courierIcon(vehicle: VehicleType, stale: boolean): DivIcon {
+    return COURIER_ICONS[vehicle][stale ? 'stale' : 'fresh'];
+}
 
 interface CourierMapProps {
     tracking: OrderTracking;
@@ -114,7 +144,7 @@ export function CourierMap({ tracking, route }: CourierMapProps) {
                     zIndexOffset={1000}   // the courier stays on top when passing the restaurant
                 >
                     <Tooltip permanent direction="top">
-                        {courier.firstName}
+                        {courier.isRobot ? `Robot ${courier.firstName}` : courier.firstName}
                         {position.stale ? `, last seen ${position.ageS} s ago` : ''}
                     </Tooltip>
                 </Marker>

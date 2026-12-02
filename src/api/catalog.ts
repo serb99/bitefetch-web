@@ -56,6 +56,16 @@ export function searchAddresses(q: string): Promise<OsmPlace[]> {
     return http<OsmPlace[]>(`/osm/addresses?${params}`);
 }
 
+// Future idea #3: the address at a point (customers only). place null: OSM knows no address there
+export function reverseAddress(lat: number, lng: number): Promise<{ place: OsmPlace | null }> {
+    return http<{ place: OsmPlace | null }>(`/osm/addresses/reverse?lat=${lat}&lng=${lng}`);
+}
+
+// OSM search for restaurants (owner signup: pick the restaurant you own)
+export function searchRestaurants(q: string): Promise<OsmPlace[]> {
+    return http<OsmPlace[]>(`/osm/restaurants?q=${encodeURIComponent(q)}`);
+}
+
 export function listNearby(lat: number, lng: number, radiusKm: number): Promise<NearbyRestaurant[]>{
     const params = new URLSearchParams({
         lat: String(lat),

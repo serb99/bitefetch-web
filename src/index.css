@@ -9,3 +9,20 @@
 body {
   margin: 0;
 }
+
+/* The styled pages' canvas (home, restaurant menu, ...): faint food doodles over a cream-to-yellow gradient,
+   the cartoon font and ink colour. Each page adds its own layout on top. */
+.cartoon-page {
+  min-height: calc(100vh - 68px); /* below the sticky header */
+  padding: 40px 24px 64px;
+  background: url('/home-pattern.svg') repeat, linear-gradient(180deg, #fff3da 0%, #ffe6ad 100%);
+  background-size: 240px 240px, auto;
+  color: #3a1a12;
+  font-family: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (max-width: 640px) {
+  .cartoon-page {
+    padding: 24px 16px 48px;
+  }
+}

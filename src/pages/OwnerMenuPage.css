@@ -1,0 +1,568 @@
+/* Owner menu (/owner/menu, MenuEditor in OwnerPages.tsx). Background, font and padding come from .cartoon-page
+   (index.css). Prefix omenu- (menu- is the customer menu page's). The restaurant settings page in the same file
+   (/owner/restaurant) is not styled yet. */
+
+.omenu-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --green: #2f9e5b;
+  --cream: #fffaf0;
+}
+
+.omenu-wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.omenu-page a:focus-visible,
+.omenu-page button:focus-visible,
+.omenu-page input:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+.omenu-message {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* ---------- Title row ---------- */
+
+.omenu-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 24px;
+  margin-bottom: 18px;
+}
+
+.omenu-top h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.omenu-subtitle {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.omenu-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.omenu-stats li {
+  padding: 2px 12px 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.omenu-stats li.is-soldout {
+  background: #ffe1e3;
+  color: #9e1623;
+}
+
+.omenu-stats li.is-removed {
+  background: #e9e1d8;
+  color: #6b5a50;
+}
+
+/* ---------- Notes ---------- */
+
+.omenu-chain {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px 4px 14px 4px;
+  background: #fff3b0;
+  box-shadow: 2px 3px 0 rgba(58, 26, 18, 0.25);
+  font-weight: 700;
+}
+
+.omenu-problem {
+  position: sticky;
+  top: 80px;
+  z-index: 5;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 2.5px solid #9e1623;
+  border-radius: 14px;
+  background: #ffe1e3;
+  color: #7a1019;
+  font-weight: 700;
+}
+
+.omenu-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 24px;
+  padding: 30px 16px;
+  border: 3px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 24px;
+  background: rgba(255, 250, 240, 0.7);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.omenu-empty span {
+  font-size: 2.4rem;
+}
+
+/* ---------- Sections (one per category) ---------- */
+
+.omenu-section {
+  margin-bottom: 26px;
+}
+
+.omenu-section h2 {
+  display: inline-block;
+  margin: 0 0 10px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  /* the customer menu's yellow marker underline */
+  background: linear-gradient(transparent 62%, var(--yellow) 62%, var(--yellow) 92%, transparent 92%);
+}
+
+.omenu-list {
+  margin: 0;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+  list-style: none;
+  overflow: hidden;
+}
+
+/* ---------- One dish ---------- */
+
+.omenu-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  transition: background-color 0.15s ease;
+}
+
+.omenu-item + .omenu-item {
+  border-top: 2px dashed rgba(58, 26, 18, 0.2);
+}
+
+.omenu-item.is-soldout {
+  background: #fff0f0;
+}
+
+.omenu-item.is-removed {
+  background: #f1ebe4;
+}
+
+.omenu-item.is-removed .omenu-plate,
+.omenu-item.is-removed .omenu-text,
+.omenu-item.is-removed .omenu-price {
+  opacity: 0.55;
+}
+
+.omenu-plate {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 55%, #f3e6cf 56%);
+  font-size: 1.5rem;
+  overflow: hidden;
+}
+
+.omenu-plate img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.omenu-item.is-soldout .omenu-plate img {
+  filter: grayscale(0.8);
+}
+
+.omenu-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.omenu-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.omenu-item.is-soldout .omenu-name {
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+}
+
+.omenu-tag {
+  padding: 0 8px;
+  border: 2px solid #6b5a50;
+  border-radius: 999px;
+  color: #6b5a50;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.omenu-desc {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 0.92rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.omenu-price {
+  color: var(--red);
+  font-size: 1.1rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.omenu-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- Available switch ---------- */
+
+.omenu-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 128px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.omenu-switch input {
+  /* visually hidden, still focusable and read by screen readers */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.omenu-track {
+  flex: none;
+  position: relative;
+  width: 50px;
+  height: 28px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #d9c9c0;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: background-color 0.2s ease;
+}
+
+.omenu-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 19px;
+  height: 19px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.omenu-switch:has(input:checked) .omenu-track {
+  background: #5cc98a;
+}
+
+.omenu-switch:has(input:checked) .omenu-knob {
+  transform: translateX(22px);
+}
+
+.omenu-switch:has(input:checked) .omenu-switch-text {
+  color: #1c6b3c;
+}
+
+.omenu-switch-text {
+  color: #9e1623;
+}
+
+.omenu-switch:has(input:focus-visible) .omenu-track {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+.omenu-switch:has(input:disabled) {
+  cursor: default;
+}
+
+.omenu-switch:has(input:disabled) .omenu-track {
+  opacity: 0.55;
+}
+
+.omenu-item.is-removed .omenu-switch-text {
+  color: #6b5a50;
+}
+
+/* ---------- Buttons ---------- */
+
+.omenu-btn {
+  padding: 4px 14px 2px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.omenu-btn:hover:not(:disabled) {
+  transform: translate(-1px, -2px) rotate(-2deg);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.omenu-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.omenu-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.omenu-btn--remove {
+  background: #fffaf0;
+  color: #9e1623;
+}
+
+.omenu-btn--remove:hover:not(:disabled) {
+  background: #ffe1e3;
+}
+
+.omenu-btn--back {
+  background: #fff;
+  color: var(--ink);
+}
+
+.omenu-btn--back:hover:not(:disabled) {
+  background: var(--yellow);
+}
+
+/* ---------- Add a dish ---------- */
+
+.omenu-add {
+  padding: 18px 22px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.omenu-add h2 {
+  margin: 0 0 12px;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.omenu-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.omenu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.omenu-field small {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.omenu-field--wide {
+  grid-column: 1 / -1;
+}
+
+.omenu-field input {
+  width: 100%;
+  padding: 9px 12px 7px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.omenu-field input::placeholder {
+  color: rgba(58, 26, 18, 0.4);
+}
+
+/* Existing categories as chips under the fields (replaces the browser's unstyleable datalist popup) */
+.omenu-cats {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: -4px;
+}
+
+.omenu-cats-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.omenu-cat {
+  padding: 2px 12px 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
+}
+
+.omenu-cat:hover {
+  background: #fff1cf;
+  transform: translateY(-2px) rotate(-2deg);
+}
+
+.omenu-cat:active {
+  transform: translateY(1px);
+}
+
+.omenu-cat.is-picked {
+  background: var(--yellow);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-weight: 800;
+}
+
+.omenu-submit {
+  padding: 9px 26px 7px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--red);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.omenu-submit:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--red-hover);
+}
+
+.omenu-submit:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.omenu-submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 720px) {
+  .omenu-item {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .omenu-plate {
+    width: 48px;
+    height: 48px;
+  }
+
+  .omenu-plate img {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* the switch and the button move to their own row under the dish */
+  .omenu-controls {
+    grid-column: 2 / -1;
+    justify-content: space-between;
+  }
+
+  .omenu-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .omenu-field--name {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omenu-item,
+  .omenu-track,
+  .omenu-knob,
+  .omenu-btn,
+  .omenu-cat,
+  .omenu-submit {
+    transition: none;
+  }
+
+  .omenu-btn:hover:not(:disabled),
+  .omenu-cat:hover,
+  .omenu-submit:hover:not(:disabled) {
+    transform: none;
+  }
+}

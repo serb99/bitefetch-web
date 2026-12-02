@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createOrder } from '../api/orders';
+import { createOrder, type DeliveryMode } from '../api/orders';
 import { ApiError } from '../api/http';
 import { useCart } from '../cart/useCart';
 import { formatPrice } from '../utils/formatPrice';
 
-// One checkout attempt: its Idempotency-Key and the total it was sent with.
+// One checkout attempt: its Idempotency-Key and what it was sent with.
 interface Attempt {
     key: string;
     totalMinor: number;
+    deliveryMode: DeliveryMode;
 }
 
 // A 4xx answer means the server checked and refused: nothing was saved, so the next click is a new attempt.
@@ -59,18 +60,21 @@ function messageFor(err: unknown, currency: string): string {
         case 'CART_NO_ADDRESS':
             return 'Choose a delivery address first.';
         case 'NO_COURIER_NEARBY':
-            return 'No couriers are available near this restaurant right now. Try again in a few minutes.';
+            return 'No couriers are available near this restaurant right now. Try again in a few minutes, or choose robot delivery if it is offered.';
+        case 'ROBOTS_UNAVAILABLE':
+            return 'Robot delivery is not available right now. Choose a courier instead.';
     }
     return 'Something went wrong, try again.';
 }
 
 interface PlaceOrderButtonProps {
-    totalMinor: number;   // the total the customer sees; the server must agree (else PRICE_CHANGED)
+    totalMinor: number;   // the total the customer sees for this mode; the server must agree (else PRICE_CHANGED)
+    deliveryMode: DeliveryMode;
     currency: string;
     disabled: boolean;    // the cart page is changing the cart right now
 }
 
-export function PlaceOrderButton({ totalMinor, currency, disabled }: PlaceOrderButtonProps) {
+export function PlaceOrderButton({ totalMinor, deliveryMode, currency, disabled }: PlaceOrderButtonProps) {
     const navigate = useNavigate();
     const { refresh } = useCart();
     // The attempt whose outcome is unknown (no answer, 5xx). null: the next click starts a new attempt.
@@ -79,17 +83,20 @@ export function PlaceOrderButton({ totalMinor, currency, disabled }: PlaceOrderB
     const [error, setError] = useState<string | null>(null);
 
     async function handlePlace() {
-        // Same total as the unknown attempt: this click is its retry, so it reuses the key.
-        // Different total: the cart changed since, so this is a new attempt with a new key.
-        if (pending.current === null || pending.current.totalMinor !== totalMinor) {
-            pending.current = { key: crypto.randomUUID(), totalMinor };
+        // Same total and mode as the unknown attempt: this click is its retry, so it reuses the key.
+        // Anything different: the cart or the choice changed since, so this is a new attempt with a new key
+        // (a reused key would get the FIRST request's order back, not this one).
+        let attempt = pending.current;
+        if (attempt === null || attempt.totalMinor !== totalMinor || attempt.deliveryMode !== deliveryMode) {
+            attempt = { key: crypto.randomUUID(), totalMinor, deliveryMode };
+            pending.current = attempt;
         }
-        const { key } = pending.current;
+        const { key } = attempt;
 
         setPlacing(true);
         setError(null);
         try {
-            const order = await createOrder(totalMinor, key);   // 201 new, or 200 the order of this key
+            const order = await createOrder(totalMinor, deliveryMode, key);   // 201 new, or 200 the order of this key
             pending.current = null;
             refresh().catch(() => {});                          // the server emptied the cart: header back to 0
             // The payment form needs this secret; passing it saves the order page a request to the API and Stripe.

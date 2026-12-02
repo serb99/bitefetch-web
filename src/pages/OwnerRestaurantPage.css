@@ -1,0 +1,399 @@
+/* Owner restaurant settings (/owner/restaurant, RestaurantSettings in OwnerPages.tsx). Background, font and padding
+   come from .cartoon-page (index.css). Prefix orest-. The shared OpeningHoursEditor (hours-*) is styled here only
+   under .orest-page (SignupPage.css styles it under .signup-page). */
+
+.orest-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --green: #2f9e5b;
+  --cream: #fffaf0;
+}
+
+.orest-wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.orest-page button:focus-visible,
+.orest-page input:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+.orest-message {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* ---------- Header card: name, address, state ---------- */
+
+.orest-head {
+  --state-bg: #c9f2d6;
+  --state-fg: #1c6b3c;
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+  padding: 18px 24px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.orest-head--paused {
+  --state-bg: #fff3b0;
+  --state-fg: var(--ink);
+}
+
+.orest-head--closed {
+  --state-bg: #ffe1e3;
+  --state-fg: #9e1623;
+}
+
+.orest-head-text {
+  min-width: 0;
+}
+
+.orest-head h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+  line-height: 1.05;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.orest-address {
+  margin: 6px 0 0;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.orest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 14px 1px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--state-bg);
+  color: var(--state-fg);
+  font-size: 1rem;
+  font-weight: 800;
+  transform: rotate(-2deg);
+}
+
+/* ---------- Saved / problem ---------- */
+
+.orest-saved,
+.orest-problem {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.orest-saved {
+  border: 2.5px solid #1c6b3c;
+  background: #e3f7ea;
+  color: #1c6b3c;
+}
+
+.orest-problem {
+  position: sticky;
+  top: 80px;
+  z-index: 5;
+  border: 2.5px solid #9e1623;
+  background: #ffe1e3;
+  color: #7a1019;
+}
+
+/* ---------- Two columns: orders + details | hours ---------- */
+
+.orest-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.orest-col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.orest-card {
+  padding: 18px 20px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.orest-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.orest-hint {
+  margin: 0 0 14px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* The orders card's edge takes the state's colour */
+.orest-orders {
+  border-left-width: 10px;
+}
+
+.orest-orders--open {
+  border-left-color: #5cc98a;
+}
+
+.orest-orders--paused {
+  border-left-color: var(--yellow);
+}
+
+.orest-orders--closed {
+  border-left-color: var(--red);
+}
+
+/* ---------- Buttons ---------- */
+
+.orest-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.orest-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.orest-btn small {
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.orest-btn:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.orest-btn:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.orest-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.orest-btn--open {
+  background: var(--green);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.orest-btn--open:hover:not(:disabled) {
+  background: #38b368;
+}
+
+.orest-btn--close {
+  background: var(--cream);
+  color: #9e1623;
+}
+
+.orest-btn--close:hover:not(:disabled) {
+  background: #ffe1e3;
+}
+
+.orest-btn--pause {
+  background: #fff3b0;
+  color: var(--ink);
+}
+
+.orest-btn--pause:hover:not(:disabled) {
+  background: var(--yellow);
+}
+
+.orest-btn--save {
+  background: var(--red);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.orest-btn--save:hover:not(:disabled) {
+  background: var(--red-hover);
+}
+
+/* ---------- Details: phone ---------- */
+
+.orest-phone {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.orest-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.orest-field input {
+  width: 100%;
+  padding: 9px 12px 7px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.orest-field input::placeholder {
+  color: rgba(58, 26, 18, 0.4);
+}
+
+/* ---------- Opening hours (the shared OpeningHoursEditor) ---------- */
+
+.orest-page .hours {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+/* the card's h2 already says it */
+.orest-page .hours legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.orest-page .hours-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+
+.orest-page .hours-row:nth-child(odd of .hours-row) {
+  background: #fffaf0;
+}
+
+.orest-page .hours-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 132px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.orest-page .hours-day input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+
+.orest-page .hours-times {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+
+.orest-page .hours-times input {
+  padding: 4px 8px 2px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.orest-page .hours-closed {
+  padding: 1px 10px 0;
+  border-radius: 999px;
+  background: #e9e1d8;
+  color: #6b5a50;
+  font-style: normal;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.orest-page .hours-row.is-closed .hours-day {
+  opacity: 0.6;
+}
+
+.orest-page .hours:disabled {
+  opacity: 0.65;
+}
+
+.orest-save-hours {
+  width: 100%;
+}
+
+/* ---------- Narrow screens and reduced motion ---------- */
+
+@media (max-width: 820px) {
+  .orest-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 460px) {
+  .orest-phone {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .orest-page .hours-day {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orest-btn {
+    transition: none;
+  }
+
+  .orest-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}

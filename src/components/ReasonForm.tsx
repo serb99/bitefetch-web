@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { ReasonBody } from '../api/ownerOrders';
+import './ReasonForm.css';
 
 export interface ReasonOption<R extends string> {
     value: R;
@@ -64,44 +65,49 @@ export function ReasonForm<R extends string>({ title, reasons, submitLabel, busy
     }
 
     return (
-        <form onSubmit={handleSubmit}>
-            <fieldset disabled={busy}>
-                <legend>{title}</legend>
-                {reasons.map((r) => (
-                    <label key={r.value} style={{ display: 'block' }}>
-                        <input
-                            type="radio"
-                            name="reasonCode"
-                            value={r.value}
-                            checked={reasonCode === r.value}
-                            onChange={() => setReasonCode(r.value)}
-                        />{' '}
-                        {r.label}
-                    </label>
-                ))}
+        <form onSubmit={handleSubmit} className="reason-form">
+            <fieldset disabled={busy} className="reason-fieldset">
+                <legend className="reason-title">{title}</legend>
+                {/* real radios, visually hidden; the chips are their labels (focus shown via :has) */}
+                <div className="reason-chips">
+                    {reasons.map((r) => (
+                        <label key={r.value} className="reason-chip">
+                            <input
+                                type="radio"
+                                name="reasonCode"
+                                value={r.value}
+                                checked={reasonCode === r.value}
+                                onChange={() => setReasonCode(r.value)}
+                            />
+                            {r.label}
+                        </label>
+                    ))}
+                </div>
                 {showSoldOut && (
-                    <fieldset>
-                        <legend>Sold out (hidden from the menu until you turn it back on)</legend>
+                    <fieldset className="reason-soldout">
+                        <legend>Mark sold out <small>(hidden from the menu until you turn it back on)</small></legend>
                         {soldOutChoices.map((c) => (
-                            <label key={c.menuItemId} style={{ display: 'block' }}>
+                            <label key={c.menuItemId} className="reason-check">
                                 <input
                                     type="checkbox"
                                     checked={soldOut.has(c.menuItemId)}
                                     onChange={() => toggle(c.menuItemId)}
-                                />{' '}
+                                />
+                                <span className="reason-box" aria-hidden="true">✓</span>
                                 {c.name}
                             </label>
                         ))}
                     </fieldset>
                 )}
-                <label style={{ display: 'block' }}>
-                    Note {reasonCode === 'other' ? '(required)' : '(optional)'}
-                    <br />
+                <label className="reason-note">
+                    Note <small>{reasonCode === 'other' ? '(required)' : '(optional)'}</small>
                     <textarea value={note} maxLength={NOTE_MAX} rows={2} onChange={(e) => setNote(e.target.value)} />
                 </label>
-                {error && <p role="alert">{error}</p>}
-                <button type="submit">{submitLabel}</button>{' '}
-                <button type="button" onClick={onClose}>Back</button>
+                {error && <p className="reason-error" role="alert">{error}</p>}
+                <div className="reason-buttons">
+                    <button type="submit" className="reason-submit">{submitLabel}</button>
+                    <button type="button" className="reason-back" onClick={onClose}>Back</button>
+                </div>
             </fieldset>
         </form>
     );

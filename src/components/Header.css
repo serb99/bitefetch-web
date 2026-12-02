@@ -44,25 +44,19 @@
 
 /* ---------- Logged-in user ---------- */
 
-/* A paper note taped to the header: not a button, so no pill shape, no shadow "lift" and no hover effect. */
+/* A flat yellow chip: not a button, so no outline, no shadow "lift" and no hover effect. */
 .user-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   max-width: 260px;
-  padding: 10px 16px 6px 10px;
+  padding: 4px 16px 4px 4px; /* the avatar sits snug in the left end */
   margin-left: 28px; /* breathing room after the BiteFetch logo */
-  border-radius: 2px 2px 14px 2px; /* bottom-right corner slightly curled */
-  border: 2px solid var(--header-ink);
-  /* faint ruled lines, like a notepad sheet */
-  background:
-    repeating-linear-gradient(180deg, transparent 0 13px, rgba(58, 26, 18, 0.12) 13px 14px),
-    #ffcb45; /* same yellow as the header buttons on hover */
-  box-shadow: 2px 3px 0 rgba(58, 26, 18, 0.25);
+  border-radius: 999px;
+  background: #ffcb45; /* same yellow as the header buttons on hover */
   color: var(--header-ink);
   cursor: default;
   user-select: none;
-  transform: rotate(-3deg);
 }
 
 .user-note-hi {
@@ -152,6 +146,20 @@
   background: #ffcb45;
 }
 
+/* The page this button opened (NavLink sets aria-current="page"; /orders also on /orders/42, /admin on /admin/...):
+   yellow and flat, no outline and no shadow, like a key that stays pressed in. Hovering it changes nothing, so the
+   mouse still resting on it after the click does not lift it again. Every other page: the normal look above. */
+.header-btn[aria-current='page'],
+.header-btn[aria-current='page']:hover,
+.header-btn[aria-current='page']:active {
+  background: #ffcb45;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--header-ink);
+  text-shadow: none;
+  transform: none;
+}
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 520px) {
@@ -169,7 +177,7 @@
   }
 
   .user-chip {
-    padding: 8px 6px 4px;
+    padding: 4px;
     margin-left: 4px;
   }
 

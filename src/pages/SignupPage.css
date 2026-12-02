@@ -1,0 +1,640 @@
+/* Signup page. Background, font and padding come from .cartoon-page (index.css); the card follows the login page.
+   Prefix signup-. The shared OpeningHoursEditor (hours-*) and AddressSearch (no classes) are styled only inside
+   .signup-page (the owner restaurant page styles the hours editor its own way, under .orest-page). */
+
+.signup-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.signup-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.signup-muted {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.signup-alert {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  background: #ffe1e3;
+  font-weight: 700;
+}
+
+/* "An admin reviews your application ..." */
+.signup-info {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border: 2px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 600;
+}
+
+/* ---------- The card ---------- */
+
+.signup-card {
+  width: 100%;
+  max-width: 600px;
+  margin-top: 36px;
+  padding: 0 32px 26px;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  background: var(--cream);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.signup-mascot {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin: -54px auto 6px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff6dc 100%);
+  box-shadow: 4px 4px 0 var(--ink);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.signup-card h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 2.2rem;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.signup-subtitle {
+  margin: 4px 0 18px;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* ---------- Account type tiles ---------- */
+
+.signup-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.signup-kind {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 10px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.signup-kind input,
+.signup-vehicle input,
+.signup-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.signup-kind:hover {
+  transform: translateY(-3px) rotate(-1deg);
+}
+
+.signup-kind.is-chosen {
+  background: var(--yellow);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.signup-kind-icon {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.signup-kind strong {
+  line-height: 1.15;
+}
+
+.signup-kind-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  opacity: 0.75;
+}
+
+.signup-kind:has(input:focus-visible),
+.signup-vehicle:has(input:focus-visible),
+.signup-switch label:has(input:focus-visible) {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------- Owner sections: restaurant, opening hours ---------- */
+
+.signup-section {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.signup-section legend,
+.signup-section .hours legend {
+  padding: 0 6px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+/* Find it on the map | Type it in: one segmented pill */
+.signup-switch {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.signup-switch label {
+  position: relative;
+  flex: 1;
+  padding: 6px 12px 4px;
+  text-align: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.signup-switch label + label {
+  border-left: 3px solid var(--ink);
+}
+
+.signup-switch label.is-on {
+  background: var(--yellow);
+}
+
+.signup-search-row {
+  display: flex;
+  gap: 10px;
+}
+
+.signup-search-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.signup-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signup-results button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  border-radius: 14px;
+  text-align: left;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.signup-search .signup-alert,
+.signup-search > .signup-muted {
+  margin-top: 10px;
+}
+
+/* the chosen restaurant / address, with Change */
+.signup-chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: #e9f8ee;
+}
+
+.signup-chosen > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.signup-chosen > span::before {
+  content: '✓ chosen';
+  color: #1c6b3c;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.signup-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* AddressSearch inside "Type it in" (its own markup: section > form > label + button, ul of buttons) */
+.signup-manual form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.signup-manual form label {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.signup-manual ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signup-manual ul button {
+  width: 100%;
+  border-radius: 14px;
+  text-align: left;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Opening hours (OpeningHoursEditor): a tidy week grid */
+.signup-page .hours {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.signup-page .hours-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 0;
+  border-bottom: 2px dashed rgba(58, 26, 18, 0.15);
+}
+
+.signup-page .hours-row:last-child {
+  border-bottom: 0;
+}
+
+.signup-page .hours-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 130px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.signup-page .hours-day input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+
+.signup-page .hours-times {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+
+.signup-page .hours-times input {
+  padding: 4px 8px 2px;
+  border-radius: 10px;
+  border-width: 2.5px;
+  font-size: 0.95rem;
+}
+
+.signup-page .hours-closed {
+  padding: 1px 10px 0;
+  border-radius: 999px;
+  background: #e9e1d8;
+  color: #6b5a50;
+  font-style: normal;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.signup-page .hours-row.is-closed .hours-day {
+  opacity: 0.6;
+}
+
+/* ---------- Inputs and buttons inside the page ---------- */
+
+.signup-page input:not([type='radio']):not([type='checkbox']) {
+  width: 100%;
+  padding: 10px 14px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.signup-page input[type='time'] {
+  width: auto;
+}
+
+.signup-page input:focus-visible,
+.signup-page button:focus-visible,
+.signup-page a:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* plain buttons (Search, Change, results): a small ink pill */
+.signup-page button {
+  padding: 7px 16px 5px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.signup-page button:hover:not(:disabled) {
+  transform: translate(-1px, -2px);
+  box-shadow: 5px 5px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.signup-page button:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.signup-page button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---------- Your details ---------- */
+
+.signup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.signup-form-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.signup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.signup-hint {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.signup-password {
+  position: relative;
+  display: block;
+}
+
+.signup-password input {
+  padding-right: 52px !important;
+}
+
+.signup-page .signup-eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.2rem;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.signup-page .signup-eye:hover:not(:disabled) {
+  transform: translateY(-50%);
+  box-shadow: none;
+  background: #fff1cf;
+}
+
+/* Vehicle: three small tiles */
+.signup-vehicles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.signup-vehicles legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.signup-vehicle {
+  position: relative;
+  flex: 1;
+  padding: 8px 12px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.signup-vehicle.is-chosen {
+  background: var(--yellow);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* the main action */
+.signup-page .signup-submit {
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 20px 9px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--red);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.signup-page .signup-submit:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--red-hover);
+}
+
+.signup-page .signup-submit:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.signup-ghost {
+  display: inline-flex;
+  padding: 6px 18px 4px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+a.signup-ghost:hover {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.signup-login {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 2px dashed rgba(58, 26, 18, 0.25);
+  font-weight: 700;
+}
+
+/* ---------- After signing up ---------- */
+
+.signup-done {
+  max-width: 480px;
+  text-align: center;
+}
+
+.signup-done p {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.signup-done-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 560px) {
+  .signup-card {
+    padding: 0 18px 20px;
+  }
+
+  .signup-kinds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .signup-kind {
+    flex-direction: row;
+    gap: 10px;
+    text-align: left;
+  }
+
+  .signup-kind-text {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signup-page * {
+    transition: none !important;
+  }
+
+  .signup-kind:hover,
+  .signup-page button:hover:not(:disabled),
+  .signup-page .signup-submit:hover:not(:disabled),
+  a.signup-ghost:hover {
+    transform: none;
+  }
+
+  .signup-page .signup-eye:hover:not(:disabled) {
+    transform: translateY(-50%);
+  }
+}

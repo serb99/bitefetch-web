@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { getMenu, type MenuItem, type RestaurantMenu } from '../api/catalog';
 import { ApiError } from '../api/http';
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
 import { formatPrice } from '../utils/formatPrice';
 import './AddToCartButton.css';
+import './RestaurantPage.css';
+import { useConfirm } from '../confirm/useConfirm';
 
 const MAX_QUANTITY = 50;   // the API limit for one line
 
@@ -32,6 +34,7 @@ function addMessageFor(err: unknown): string {
 
 function AddToCartButton({ item, restaurantId }: { item: MenuItem; restaurantId: string }) {
     const { cart, setItem, clear } = useCart();
+    const confirm = useConfirm();
     const [adding, setAdding] = useState(false);
     const [error, setError] = useState<string | null>(null);
     // Counts successful adds; each new value mounts a new "+1" bubble (see the key below).
@@ -53,9 +56,14 @@ function AddToCartButton({ item, restaurantId }: { item: MenuItem; restaurantId:
                 throw err;
             }
             const other = cart?.restaurant?.name ?? 'another restaurant';
-            if (!window.confirm(`Your cart has items from ${other}. Empty it and start a new cart here?`)) {
-                return false;
-            }
+            const sure = await confirm({
+                title: 'Start a new cart?',
+                message: `Your cart has items from ${other}. A cart holds one restaurant, so it is emptied first.`,
+                confirmLabel: 'Start a new cart',
+                cancelLabel: 'Keep my cart',
+                icon: '🛒',
+            });
+            if (!sure) return false;
             await clear();
             await setItem(item.id, restaurantId, 1);
             return true;
@@ -106,6 +114,7 @@ function AddToCartButton({ item, restaurantId }: { item: MenuItem; restaurantId:
 
 function RestaurantMenuView({ restaurantId }: { restaurantId: string }) {
     const { status, user } = useAuth();
+    const location = useLocation();
     const [menu, setMenu] = useState<RestaurantMenu | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -126,37 +135,94 @@ function RestaurantMenuView({ restaurantId }: { restaurantId: string }) {
     }, [restaurantId]);
 
     if (error) {
-        return <p role="alert">{error}</p>;
+        return <p className="menu-message" role="alert">{error}</p>;
     }
     if (!menu) {
-        return <p>Loading menu...</p>;
+        return <p className="menu-message">Loading menu...</p>;
     }
 
     const { restaurant, categories } = menu;
     const canOrder = user?.role === 'customer' && restaurant.orderable;
+    // A visitor could order here after logging in: every available dish becomes a button to the login page
+    const loginToOrder = status === 'anonymous' && restaurant.orderable;
+    const loginState = { from: location.pathname };
 
     return (
         <>
-            <h1>{restaurant.name}</h1>
-            <p>{restaurant.address}</p>
-            {!restaurant.orderable && <p>This restaurant is closed right now.</p>}
-            {status === 'anonymous' && restaurant.orderable && (
-                <p><Link to="/login">Log in</Link> to order.</p>
+            <header className="menu-hero">
+                <h1>{restaurant.name}</h1>
+                {restaurant.address && <p className="menu-address">📍 {restaurant.address}</p>}
+                <div className="menu-status-row">
+                    <span className={`menu-status ${restaurant.orderable ? 'is-open' : 'is-closed'}`}>
+                        {restaurant.orderable ? 'Open now' : 'Closed right now'}
+                    </span>
+                </div>
+                {/* a visitor sees what to do next; after logging in the login page brings them back here */}
+                {loginToOrder && (
+                    <div className="menu-login">
+                        <Link to="/login" state={loginState} className="menu-login-btn">
+                            Log in to order
+                        </Link>
+                    </div>
+                )}
+            </header>
+
+            {/* jump to a section: handy on a phone with a long menu (plain anchors, the browser scrolls) */}
+            {categories.length > 1 && (
+                <nav className="menu-categories" aria-label="Menu sections">
+                    {categories.map((category, i) => (
+                        <a key={category.name} href={`#menu-section-${i}`}>{category.name}</a>
+                    ))}
+                </nav>
             )}
 
-            {categories.map((category) => (
-                <section key={category.name}>
-                    <ul>
-                        {category.items.map((item) => (
-                            <li key={item.id}>
-                                <strong>{item.name}</strong> - {formatPrice(item.priceMinor, item.currency)}
-                                {!item.available && ' (unavailable)'}
-                                {canOrder && item.available && (
-                                    <AddToCartButton item={item} restaurantId={restaurant.id} />
-                                )}
-                                {item.description && <div>{item.description}</div>}
-                            </li>
-                        ))}
+            {categories.map((category, i) => (
+                <section key={category.name} id={`menu-section-${i}`} className="menu-section">
+                    <h2>{category.name}</h2>
+                    <ul className="menu-items">
+                        {category.items.map((item) => {
+                            const content = (
+                                <>
+                                    {/* generic images from public/menu-images (OSM import) or an owner's https URL; decorative */}
+                                    <span className="menu-item-plate" aria-hidden="true">
+                                        {item.imageUrl && <img src={item.imageUrl} alt="" width={64} height={64} loading="lazy" />}
+                                    </span>
+                                    <div className="menu-item-body">
+                                        <div className="menu-item-top">
+                                            <h3>{item.name}</h3>
+                                            <span className="menu-item-price">{formatPrice(item.priceMinor, item.currency)}</span>
+                                        </div>
+                                        {item.description && <p className="menu-item-desc">{item.description}</p>}
+                                        <div className="menu-item-actions">
+                                            {!item.available && <span className="menu-item-soldout">Sold out</span>}
+                                            {canOrder && item.available && (
+                                                <AddToCartButton item={item} restaurantId={restaurant.id} />
+                                            )}
+                                            {loginToOrder && item.available && (
+                                                <span className="menu-item-login" aria-hidden="true">+ Log in to add</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </>
+                            );
+                            return (
+                                <li key={item.id}>
+                                    {loginToOrder && item.available ? (
+                                        // a visitor: the whole card is one big button to the login page (and back here after)
+                                        <Link
+                                            to="/login"
+                                            state={loginState}
+                                            className="menu-item menu-item-link"
+                                            aria-label={`${item.name}, ${formatPrice(item.priceMinor, item.currency)}: log in to order`}
+                                        >
+                                            {content}
+                                        </Link>
+                                    ) : (
+                                        <div className={`menu-item${item.available ? '' : ' is-unavailable'}`}>{content}</div>
+                                    )}
+                                </li>
+                            );
+                        })}
                     </ul>
                 </section>
             ))}
@@ -167,14 +233,12 @@ function RestaurantMenuView({ restaurantId }: { restaurantId: string }) {
 export default function RestaurantPage() {
     const { id } = useParams<{ id: string }>();
 
-    if (!id) {
-        return <p>Restaurant not found</p>;
-    }
-
     return (
-        <main>
-            <Link to="/">← Back</Link>
-            <RestaurantMenuView key={id} restaurantId={id} />
+        <main className="menu-page cartoon-page">
+            <div className="menu-wrap">
+                <Link to="/" className="menu-back">← All restaurants</Link>
+                {id ? <RestaurantMenuView key={id} restaurantId={id} /> : <p className="menu-message">Restaurant not found</p>}
+            </div>
         </main>
     );
 }

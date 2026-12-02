@@ -1,0 +1,226 @@
+/* The reject / cancel / ask-to-cancel form inside a kitchen board card (ReasonForm, only used by OwnerOrderCard).
+   Prefix reason-. Uses the colour variables of .board-page, with fallbacks. */
+
+.reason-form {
+  --r-ink: var(--ink, #3a1a12);
+  --r-red: var(--red, #e02f3c);
+  --r-yellow: var(--yellow, #ffcb45);
+
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(58, 26, 18, 0.25);
+  color: var(--r-ink);
+}
+
+.reason-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reason-fieldset:disabled {
+  opacity: 0.65;
+}
+
+.reason-title {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+/* Visually hidden, still focusable and read by screen readers */
+.reason-chip input,
+.reason-check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Reason chips ---------- */
+
+.reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reason-chip {
+  position: relative;
+  padding: 3px 14px 1px;
+  border: 2.5px solid var(--r-ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reason-chip:hover {
+  background: #fff1cf;
+}
+
+.reason-chip:has(input:checked) {
+  background: var(--r-yellow);
+  box-shadow: 2px 2px 0 var(--r-ink);
+  font-weight: 800;
+}
+
+.reason-chip:has(input:focus-visible),
+.reason-check:has(input:focus-visible) {
+  outline: 3px dashed var(--r-red);
+  outline-offset: 2px;
+}
+
+/* ---------- Sold-out checkboxes (reject + out of stock) ---------- */
+
+.reason-soldout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 2.5px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 14px;
+  background: #fffaf0;
+}
+
+.reason-soldout legend {
+  padding: 0 4px;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.reason-soldout small,
+.reason-note small {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.reason-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reason-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--r-ink);
+  border-radius: 6px;
+  background: #fff;
+  color: transparent;
+  font-size: 0.8rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.reason-check:has(input:checked) .reason-box {
+  background: var(--r-red);
+  color: #fff;
+}
+
+/* ---------- Note, error, buttons ---------- */
+
+.reason-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.reason-note textarea {
+  width: 100%;
+  padding: 8px 12px 6px;
+  border: 2.5px solid var(--r-ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--r-ink);
+  font: inherit;
+  font-weight: 600;
+  resize: vertical;
+}
+
+.reason-note textarea:focus-visible {
+  outline: 3px dashed var(--r-red);
+  outline-offset: 2px;
+}
+
+.reason-error {
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid #9e1623;
+  border-radius: 12px;
+  background: #ffe1e3;
+  color: #7a1019;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.reason-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reason-submit,
+.reason-back {
+  padding: 6px 16px 4px;
+  border: 3px solid var(--r-ink);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--r-ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.reason-submit {
+  flex: 1;
+  background: var(--r-red);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--r-ink);
+}
+
+.reason-submit:hover:not(:disabled) {
+  background: #f03b48;
+}
+
+.reason-back {
+  background: #fff;
+  color: var(--r-ink);
+}
+
+.reason-back:hover:not(:disabled) {
+  background: var(--r-yellow);
+}
+
+.reason-submit:active:not(:disabled),
+.reason-back:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--r-ink);
+}
+
+.reason-submit:focus-visible,
+.reason-back:focus-visible {
+  outline: 3px dashed var(--r-red);
+  outline-offset: 3px;
+}
+
+.reason-fieldset:disabled button {
+  cursor: progress;
+}

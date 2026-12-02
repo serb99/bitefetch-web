@@ -1,0 +1,361 @@
+/* Home page. Everything is scoped under .home: AddressSearch and UseMyLocation are also used on other pages
+   (signup, addresses), which stay unstyled until their own pass. Same cartoon language as the header:
+   ink outlines, offset shadows, Baloo 2, red / yellow / cream. */
+
+.home {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+  /* background, font, padding: .cartoon-page (index.css) */
+}
+
+.home > * {
+  max-width: 880px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- Hero ---------- */
+
+.home-hero {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 32px;
+}
+
+.home-mascot {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff6dc 100%); /* near white: the yellow fries stand out */
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden; /* the getaway stays inside the circle: zips out at one edge, skids back in at the other */
+  cursor: pointer;
+}
+
+.home-title {
+  margin: 0 0 8px;
+  font-size: clamp(2rem, 4.5vw, 3.1rem);
+  line-height: 1.05;
+  font-weight: 800;
+}
+
+.home-title-accent {
+  color: var(--red);
+}
+
+.home-tagline {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* ---------- "Where should we bring it?" panel ---------- */
+
+.home-panel {
+  padding: 24px 28px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.home-panel h2,
+.home-results h2 {
+  margin: 0 0 14px;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.home-or {
+  margin: 14px 0 6px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.home-delivering {
+  margin: 16px 0 0;
+  font-weight: 700;
+}
+
+.home-note {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+
+/* ---------- Buttons (the same squishy pill as the header buttons) ---------- */
+
+.home button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.home button:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.home button:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.home button:focus-visible,
+.home input:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+.home button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* The main action: "Use my location" (the first button of the locate block) and the address Search */
+.home-locate > div > button:first-child,
+.home-panel form button[type='submit'] {
+  background: var(--red);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.home-locate > div > button:first-child:hover:not(:disabled),
+.home-panel form button[type='submit']:hover:not(:disabled) {
+  background: var(--red-hover);
+}
+
+.home-locate > div > button:first-child::before {
+  content: '📍';
+  text-shadow: none;
+}
+
+/* ---------- Address search ---------- */
+
+.home-panel form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.home-panel label {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.home input {
+  padding: 10px 14px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+/* Search results and saved addresses: a list of choices */
+.home-panel ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-panel ul button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 14px;
+  font-weight: 600;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.home-panel ul button[aria-pressed='true'] {
+  background: var(--yellow);
+}
+
+.home [role='alert'] {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  background: #ffe1e3;
+  font-weight: 600;
+}
+
+/* ---------- Restaurants near you ---------- */
+
+.home-results {
+  margin-top: 32px;
+}
+
+.home-results ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole card is one link, pressed like the buttons above */
+.restaurant-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  min-height: 96px; /* a comfortable thumb target */
+  padding: 14px 16px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.restaurant-card:hover {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--cream);
+}
+
+/* Dog-eared corner: the bottom-right corner is turned a little at rest and much further on hover.
+   --fold = the size of the turned corner. Two parts follow it:
+   - clip-path really cuts the corner off the card (and its shadow) along the diagonal, so the page shows through;
+   - ::after draws the turned-over flap: a square on the corner whose top-left half is the yellow back of the paper,
+     with an ink crease on the diagonal and ink on its two free edges (its other half falls in the cut, invisible).
+   @property makes --fold animatable (a plain custom property would jump), and it inherits so ::after follows it. */
+@property --fold {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.restaurant-card {
+  --fold: 20px;
+  position: relative;
+  clip-path: polygon(
+    -12px -12px,
+    calc(100% + 12px) -12px,
+    calc(100% + 12px) calc(100% - var(--fold) - 12px),
+    calc(100% - var(--fold) - 12px) calc(100% + 12px),
+    -12px calc(100% + 12px)
+  ); /* 12px of room around the card keeps the shadow and the focus outline */
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease,
+    --fold 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.restaurant-card:hover,
+.restaurant-card:focus-visible {
+  --fold: 64px; /* turned almost halfway up the card */
+}
+
+.restaurant-card::after {
+  content: '';
+  position: absolute;
+  right: -3px; /* the outer corner of the border */
+  bottom: -3px;
+  width: var(--fold);
+  height: var(--fold);
+  border-top: 3px solid var(--ink);
+  border-left: 3px solid var(--ink);
+  border-top-left-radius: calc(var(--fold) * 0.22); /* the turned tip curls a little */
+  background: linear-gradient(
+    to top left,
+    transparent calc(50% - 1.5px),
+    var(--ink) calc(50% - 1.5px) calc(50% + 1.5px),
+    var(--yellow) calc(50% + 1.5px)
+  );
+  box-shadow: -3px -3px 0 rgba(58, 26, 18, 0.12);
+  pointer-events: none;
+}
+
+/* Pressed: squish into the shadow, the corner drops back to its resting fold */
+.restaurant-card:active {
+  --fold: 20px;
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.restaurant-card:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+.restaurant-card-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.restaurant-card-address {
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.restaurant-card-meta {
+  margin-top: auto; /* the distance sits at the bottom, cards in a row line up */
+  padding-top: 6px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 640px) {
+  .home-hero {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .home-mascot {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home button,
+  .restaurant-card,
+  .restaurant-card::after {
+    transition: none; /* the corner still folds, it just does not animate */
+  }
+
+  .home button:hover:not(:disabled),
+  .restaurant-card:hover,
+  .restaurant-card:active {
+    transform: none;
+  }
+}

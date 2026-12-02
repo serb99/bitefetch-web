@@ -1,19 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
 import { ApiError } from '../api/http';
 import { cancelOrder, getOrder, getOrderTracking, getOrderRoute, type Order, type OrderStatus,
          type OrderTracking, type OrderRoute } from '../api/orders';
+import { useSocketEvent, useWatchOrder } from '../realtime/useRealtime';
+import { startOrderChat } from '../api/chat';
 import { CourierMap } from '../components/CourierMap';
 import { DeliveredCelebration } from '../components/DeliveredCelebration';
 import { PaymentSection } from '../components/PaymentSection';
 import { RepeatOrderButton } from '../components/RepeatOrderButton';
 import { formatPrice } from '../utils/formatPrice';
 import { CANCEL_REASON_TEXT, STATUS_TEXT } from '../utils/orderStatus';
+import './OrderPage.css';
+import { useConfirm } from '../confirm/useConfirm';
 
 const dateTime = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short' });
-const POLL_MS = 3000;
+// Live (the socket watches this order): events bring every change, the poll is only a safety net.
+// Not live (socket down, or the API refused the watch): poll every 3 s, as before the sockets.
+const LIVE_POLL_MS = 30_000;
+const FALLBACK_POLL_MS = 3000;
 // The order never changes again: stop polling
 const FINAL_STATUSES: OrderStatus[] = ['delivered', 'cancelled', 'rejected', 'expired'];
 // A courier can be on the order: show the live tracking
@@ -68,10 +75,21 @@ function OrderView({ orderId, initialClientSecret }: { orderId: string; initialC
         };
     }, [orderId, applyOrder]);
     
-    // Until the order ends, ask every 3 s: the webhook, the restaurant, the courier and the sweeps
-    // all change it on the server, and nothing tells the browser (sockets come in M10).
-    // The next poll starts only after the previous one finished, so two requests never overlap.
+    // Until the order ends: watch it over the socket. Every change (webhook, restaurant, courier, sweeps)
+    // then arrives as order.updated, and the page reloads the order over HTTP (the event is only a nudge).
     const isActive = order !== null && !FINAL_STATUSES.includes(order.status);
+    const live = useWatchOrder(orderId, isActive);
+    useSocketEvent('order.updated', (event) => {
+        if (event.orderId === orderId) reload();
+    });
+    // Just became live (first connect or a reconnect): reload once, for whatever changed while we were not
+    useEffect(() => {
+        if (live) reload();
+    }, [live, reload]);
+
+    // And still poll until the order ends: every 30 s while live (in case an event was lost), every 3 s
+    // when the socket does not work. The next poll starts only after the previous one finished.
+    const pollMs = live ? LIVE_POLL_MS : FALLBACK_POLL_MS;
     useEffect(() => {
         if (!isActive) {
             return;
@@ -87,16 +105,16 @@ function OrderView({ orderId, initialClientSecret }: { orderId: string; initialC
                 // a missed poll is fine: the next one tries again
             }
             if (!cancelled) {
-                timer = window.setTimeout(poll, POLL_MS);
+                timer = window.setTimeout(poll, pollMs);
             }
         }
-        timer = window.setTimeout(poll, POLL_MS);
+        timer = window.setTimeout(poll, pollMs);
 
         return () => {
             cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [orderId, isActive, applyOrder]);
+    }, [orderId, isActive, applyOrder, pollMs]);
 
     // pending_payment → cancelled/expired: the server put the items back in the cart
     // Reload the cart so the header badge and the cart page show them.
@@ -119,71 +137,122 @@ function OrderView({ orderId, initialClientSecret }: { orderId: string; initialC
     }, [order, refreshCart]);
 
     if (error) {
-        return <p role="alert">{error}</p>;
+        return <p className="order-message order-alert" role="alert">{error}</p>;
     }
     if (!order) {
-        return <p>Loading order...</p>;
+        return <p className="order-message">Loading order...</p>;
     }
 
     const address = order.deliveryAddress;
+    const paying = order.status === 'pending_payment';
 
-     return (
-        <>
-            <h1>Order {order.orderCode}</h1>
-            <p><strong>{STATUS_TEXT[order.status]}</strong></p>
-            <EndedNote order={order} />
-            {canCancel(order) && <CustomerCancel order={order} onOrderChange={applyOrder} />}
-            {TRACKED_STATUSES.includes(order.status) && <LiveTracking orderId={order.id} />}
-            {order.status === 'delivered' && (
-                <DeliveredCelebration animate={justDelivered} onFinished={goHome} />
-            )}
-            {FINAL_STATUSES.includes(order.status) && <RepeatOrderButton orderId={order.id} order={order} />}
-            <p>
-                From <Link to={`/restaurants/${order.restaurant.id}`}>{order.restaurant.name}</Link>, placed{' '}
-                {dateTime.format(new Date(order.createdAt))}
-            </p>
-
-            <ul>
+    // What was ordered, the money and where it goes: the same card for every status
+    const summary = (
+        <section className="order-card order-summary" aria-label="Order summary">
+            <h2>Your order</h2>
+            <ul className="order-items">
                 {order.items.map((item, index) => (
                     // menuItemId can be null (item deleted later), so the position is part of the key
                     <li key={`${index}-${item.menuItemId}`}>
-                        {item.quantity} × {item.name} {formatPrice(item.lineTotalMinor, order.currency)}
+                        <span className="order-item-qty">{item.quantity}×</span>
+                        <span className="order-item-name">{item.name}</span>
+                        <span className="order-item-price">{formatPrice(item.lineTotalMinor, order.currency)}</span>
                     </li>
                 ))}
             </ul>
+            <dl className="order-totals">
+                <div>
+                    <dt>Subtotal</dt>
+                    <dd>{formatPrice(order.subtotalMinor, order.currency)}</dd>
+                </div>
+                <div>
+                    <dt>
+                        {order.deliveryMode === 'robot' ? 'Robot delivery' : 'Delivery'}
+                        <span className="order-muted"> · {(order.deliveryDistanceM / 1000).toFixed(1)} km</span>
+                    </dt>
+                    <dd>{formatPrice(order.deliveryFeeMinor, order.currency)}</dd>
+                </div>
+                <div className="order-total">
+                    <dt>Total</dt>
+                    <dd>{formatPrice(order.totalMinor, order.currency)}</dd>
+                </div>
+            </dl>
+            <div className="order-address">
+                <h3>📍 Delivery address</h3>
+                <p>
+                    {address.label && <strong>{address.label}: </strong>}
+                    {address.street}
+                    {address.details && `, ${address.details}`}, {address.city}
+                </p>
+            </div>
+        </section>
+    );
 
-            <p>Subtotal: {formatPrice(order.subtotalMinor, order.currency)}</p>
-            <p>
-                Delivery ({(order.deliveryDistanceM / 1000).toFixed(1)} km):{' '}
-                {formatPrice(order.deliveryFeeMinor, order.currency)}
-            </p>
-            <p><strong>Total: {formatPrice(order.totalMinor, order.currency)}</strong></p>
+    return (
+        <>
+            <header className="order-card order-head">
+                <div className="order-head-top">
+                    <h1>Order {order.orderCode}</h1>
+                    <span className={`order-status order-status--${order.status}`}>{STATUS_TEXT[order.status]}</span>
+                </div>
+                <p className="order-from">
+                    from <Link to={`/restaurants/${order.restaurant.id}`}>{order.restaurant.name}</Link>
+                    {' · '}placed {dateTime.format(new Date(order.createdAt))}
+                </p>
+            </header>
 
-            {order.status === 'pending_payment' && (
-                <PaymentSection
-                    order={order}
-                    initialClientSecret={initialClientSecret}
-                    onOrderChange={applyOrder}
-                    onRefresh={reload}
-                />
+            {paying ? (
+                // Waiting for payment: what you pay for | the payment
+                <div className="order-layout">
+                    {summary}
+                    <PaymentSection
+                        order={order}
+                        initialClientSecret={initialClientSecret}
+                        onOrderChange={applyOrder}
+                        onRefresh={reload}
+                    />
+                </div>
+            ) : (
+                // Every other status: its own parts (not styled yet), then the summary
+                <div className="order-stack">
+                    <EndedNote order={order} />
+                    <OrderActions order={order} onOrderChange={applyOrder} />
+                    {TRACKED_STATUSES.includes(order.status) && <LiveTracking orderId={order.id} live={live} />}
+                    {order.status === 'delivered' && (
+                        <DeliveredCelebration animate={justDelivered} onFinished={goHome} />
+                    )}
+                    {summary}
+                </div>
             )}
-
-            <h2>Delivery address</h2>
-            <p>
-                {address.label && <>{address.label}: </>}
-                {address.street}
-                {address.details && `, ${address.details}`}, {address.city}
-            </p>
         </>
     );
 }
 
-// The courier on a map. Polls its own endpoint (database only, cheap); the route is asked once per leg.
-function LiveTracking({ orderId }: { orderId: string }) {
+// The courier on a map. Live: the order's room brings courier.position (moves the marker, no request) and
+// order.updated (a new courier or a new leg: reload the tracking). Polls its own endpoint as a safety net
+// (30 s live, 3 s otherwise; database only, cheap); the route is asked once per leg.
+// `live` comes from OrderView, which watches the order's room.
+function LiveTracking({ orderId, live }: { orderId: string; live: boolean }) {
     const [tracking, setTracking] = useState<OrderTracking | null>(null);
     const [routeState, setRouteState] = useState<OrderRoute | null>(null);
     const lastRouteRequest = useRef<{ leg: string; at: number } | null>(null);
 
+    useSocketEvent('courier.position', (event) => {
+        if (event.orderId !== orderId) return;
+        setTracking((prev) => {
+            // No courier known yet: the order.updated that assigned one reloads the tracking anyway
+            if (!prev?.courier) return prev;
+            const position = { lat: event.lat, lng: event.lng, headingDeg: event.headingDeg, ageS: 0, stale: false };
+            return { ...prev, courier: { ...prev.courier, position } };
+        });
+    });
+    useSocketEvent('order.updated', (event) => {
+        if (event.orderId === orderId) {
+            getOrderTracking(orderId).then(setTracking).catch(() => {});
+        }
+    });
+
+    const pollMs = live ? LIVE_POLL_MS : FALLBACK_POLL_MS;
     useEffect(() => {
         let cancelled = false;
         let timer: number | undefined;
@@ -196,16 +265,18 @@ function LiveTracking({ orderId }: { orderId: string }) {
                 // a missed poll is fine: the next one tries again
             }
             if (!cancelled) {
-                timer = window.setTimeout(poll, POLL_MS);
+                timer = window.setTimeout(poll, pollMs);
             }
         }
-        poll(); // the first one right away: the map should not wait 3 s
+        // The first one right away: the map should not wait. Also when `live` changes (this effect runs
+        // again), which doubles as the reload after a reconnect.
+        poll();
 
         return () => {
             cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [orderId]);
+    }, [orderId, pollMs]);
 
     // Runs after every poll, but asks the API only when the leg changed, or when the route
     // came back null and the last try is older than ROUTE_RETRY_MS.
@@ -234,13 +305,17 @@ function LiveTracking({ orderId }: { orderId: string }) {
         return <p>Waiting for a courier to take your order...</p>;
     }
 
-    const name = tracking.courier.firstName;
+    // A robot's "first name" is its code: say what it is, and that it will not climb the stairs
+    const { firstName, isRobot } = tracking.courier;
+    const name = isRobot ? `Robot ${firstName}` : firstName;
     return (
         <section>
             <p>
                 {tracking.leg === 'to_restaurant'
                     ? `${name} is on the way to ${tracking.restaurant.name}`
-                    : `${name} is bringing your order`}
+                    : isRobot
+                        ? `${name} is bringing your order. It can't come up to your door: go out and meet it on the street outside your address.`
+                        : `${name} is bringing your order`}
             </p>
             <CourierMap
                 tracking={tracking}
@@ -262,17 +337,58 @@ function EndedNote({ order }: { order: Order }) {
     // The admin's reason is written for the audit trail, not for the customer
     const note = order.cancelReason !== 'admin_cancelled' ? order.cancelNote : null;
     return (
-        <>
+        <section className="order-card order-ended" aria-label="Why the order ended">
             <p>
-                {reason && <>{reason} </>}
+                {reason && <strong>{reason} </strong>}
                 {order.paymentStatus === 'voided' && <>The amount held on your card was released.</>}
             </p>
             {note && <blockquote>“{note}”</blockquote>}
-        </>
+        </section>
     );
 }
 
-// Customer cancel after payment: T9 while the restaurant has not answered (placed), and T18 when the
+// One line under the order header: what is happening now (the ended statuses have EndedNote instead)
+const STATUS_HINT: Partial<Record<OrderStatus, string>> = {
+    placed: 'The restaurant has your order and will confirm it in a few minutes.',
+    accepted: 'The kitchen is preparing your food.',
+    ready_for_pickup: 'Your food is ready and waiting for the courier.',
+    picked_up: 'Your order is on its way to you.',
+    delivered: 'Delivered. Enjoy your meal!',
+};
+
+// Chat and cancel in one card. The chat button shows for every status after payment (the server decides whether a chat
+// can still start); cancel only while canCancel. The no-courier note explains why cancelling is offered again.
+function OrderActions({ order, onOrderChange }: { order: Order; onOrderChange: (o: Order) => void }) {
+    const hint = STATUS_HINT[order.status];
+    const cancellable = canCancel(order);
+    const noCourier = cancellable && order.dispatchState === 'no_courier';
+    return (
+        <section className="order-card order-actions" aria-label="What you can do">
+            {hint && <p className="order-hint">{hint}</p>}
+            {noCourier && (
+                <p className="order-note">
+                    We could not find a courier for your order yet. We keep trying as couriers come online;
+                    you can wait or cancel it.
+                </p>
+            )}
+            <div className="order-actions-row">
+                {/* An ended order: ordering it again is the main action, so it comes first (styled from OrderPage.css) */}
+                {FINAL_STATUSES.includes(order.status) && (
+                    <div className="order-action order-repeat">
+                        <RepeatOrderButton orderId={order.id} order={order} />
+                    </div>
+                )}
+                <ChatWithRestaurant orderId={order.id} />
+                {cancellable && <CustomerCancel order={order} onOrderChange={onOrderChange} />}
+            </div>
+            {order.status === 'placed' && (
+                <p className="order-muted order-cancel-hint">You can cancel until the restaurant accepts it.</p>
+            )}
+        </section>
+    );
+}
+
+// Customer cancel after payment: while the restaurant has not answered (placed), and when the
 // courier search gave up (no_courier) and nobody is assigned. A courier can accept at the same moment:
 // the API then answers 409 ORDER_NOT_CANCELLABLE and the next poll shows the courier.
 function canCancel(order: Order): boolean {
@@ -280,15 +396,53 @@ function canCancel(order: Order): boolean {
     return (order.status === 'accepted' || order.status === 'ready_for_pickup') && order.dispatchState === 'no_courier';
 }
 
+// Opens (or starts) the order chat with the restaurant. The server decides whether it is still possible:
+// paid, and active or ended less than 24 h ago (an existing chat always opens, read-only after that).
+function ChatWithRestaurant({ orderId }: { orderId: string }) {
+    const navigate = useNavigate();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    async function open() {
+        setBusy(true);
+        setError(null);
+        try {
+            const chat = await startOrderChat(orderId);
+            navigate(`/chats/${chat.id}`);
+        } catch (err) {
+            setError(err instanceof ApiError && err.code === 'CHAT_NOT_AVAILABLE'
+                ? err.message
+                : 'Could not open the chat, try again.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <div className="order-action">
+            <button type="button" className="order-btn order-btn--chat" onClick={() => void open()} disabled={busy}>
+                <span aria-hidden="true">💬</span> {busy ? 'Opening...' : 'Chat with the restaurant'}
+            </button>
+            {error && <p className="order-alert" role="alert">{error}</p>}
+        </div>
+    );
+}
+
 function CustomerCancel({ order, onOrderChange }: { order: Order; onOrderChange: (o: Order) => void }) {
+    const confirm = useConfirm();
     const [cancelling, setCancelling] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const noCourier = order.dispatchState === 'no_courier';
 
     async function handleCancel() {
-        if (!window.confirm('Cancel this order? The amount held on your card will be released.')) {
-            return;
-        }
+        const sure = await confirm({
+            title: 'Cancel this order?',
+            message: 'The amount held on your card is released.',
+            confirmLabel: 'Cancel order',
+            cancelLabel: 'Keep it',
+            tone: 'danger',
+            icon: '🧾',
+        });
+        if (!sure) return;
         setCancelling(true);
         setError(null);
         try {
@@ -306,18 +460,13 @@ function CustomerCancel({ order, onOrderChange }: { order: Order; onOrderChange:
         }
     }
 
+    // (the no-courier note is in OrderActions, above the buttons)
     return (
-        <div>
-            {noCourier && (
-                <p>
-                    We could not find a courier for your order yet. We keep trying as couriers come online;
-                    you can wait or cancel it.
-                </p>
-            )}
-            <button type="button" onClick={() => void handleCancel()} disabled={cancelling}>
+        <div className="order-action">
+            <button type="button" className="order-btn order-btn--cancel" onClick={() => void handleCancel()} disabled={cancelling}>
                 {cancelling ? 'Cancelling...' : 'Cancel order'}
             </button>
-            {error && <p role="alert">{error}</p>}
+            {error && <p className="order-alert" role="alert">{error}</p>}
         </div>
     );
 }
@@ -330,23 +479,33 @@ export default function OrderPage() {
     // Checkout (PlaceOrderButton) passes the secret along, so the form appears without another request.
     const initialClientSecret = (location.state as { clientSecret?: string | null } | null)?.clientSecret ?? null;
 
+    const frame = (children: ReactNode) => (
+        <main className="order-page cartoon-page">
+            <div className="order-wrap">{children}</div>
+        </main>
+    );
+
     if (status === 'loading') {
-        return <main><p>Loading...</p></main>;
+        return frame(<p className="order-message">Loading...</p>);
     }
     if (status === 'anonymous') {
-        return <main><p><Link to="/login">Log in</Link> to see your orders.</p></main>;
+        return frame(
+            <p className="order-message">
+                <Link to="/login" state={{ from: location.pathname }}>Log in</Link> to see your orders.
+            </p>,
+        );
     }
     if (user?.role !== 'customer') {
-        return <main><p>Only customers have orders.</p></main>;
+        return frame(<p className="order-message">Only customers have orders.</p>);
     }
     if (!id) {
-        return <main><p>Order not found</p></main>;
+        return frame(<p className="order-message">Order not found</p>);
     }
 
-    return (
-        <main>
-            <Link to="/orders">← All orders</Link>
+    return frame(
+        <>
+            <Link to="/orders" className="order-back">← All orders</Link>
             <OrderView key={id} orderId={id} initialClientSecret={initialClientSecret} />
-        </main>
+        </>,
     );
 }

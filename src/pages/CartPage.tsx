@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { useCart } from '../cart/useCart';
 import { ApiError } from '../api/http';
 import { listAddresses, type Address } from '../api/addresses';
-import type { Cart, CartLine } from '../api/cart';
+import type { Cart, CartLine, RobotVehicle } from '../api/cart';
+import type { DeliveryMode } from '../api/orders';
 import { formatPrice } from '../utils/formatPrice';
 import { PlaceOrderButton } from '../components/PlaceOrderButton';
+import { Logo } from '../components/Logo';
+import './CartPage.css';
+import { useConfirm } from '../confirm/useConfirm';
 
 const MAX_QUANTITY = 50;   // the API limit for one line
 
@@ -56,6 +60,19 @@ function blockersFor(cart: Cart): string[] {
     return list;
 }
 
+const ROBOT_TEXT: Record<RobotVehicle, string> = {
+    robot: 'Sidewalk robot',
+    robot_car: 'Robot car',
+};
+
+function km(distanceM: number): string {
+    return `${(distanceM / 1000).toFixed(1)} km`;
+}
+
+function minutes(seconds: number): string {
+    return `${Math.ceil(seconds / 60)} min`;
+}
+
 function addressText(a: Address): string {
     const label = a.label ? `${a.label}: ` : '';
     const isDefault = a.isDefault ? ' (default)' : '';
@@ -65,11 +82,15 @@ function addressText(a: Address): string {
 export default function CartPage() {
     const { status, user } = useAuth();
     const { cart, refresh, setItem, removeItem, clear, setAddress } = useCart();
+    const confirm = useConfirm();
     const userId = user?.role === 'customer' ? user.id : null;
 
     const [addresses, setAddresses] = useState<Address[] | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // What the customer picked. The mode actually used is computed below: a robot choice falls back
+    // to 'human' while the cart offers no robot (new address out of robot range, robots off).
+    const [choice, setChoice] = useState<DeliveryMode>('human');
 
     // Every time the page opens: fresh prices, availability and fee, and the addresses for the picker.
     useEffect(() => {
@@ -111,94 +132,144 @@ export default function CartPage() {
         );
     }
 
-    function handleClear() {
-        if (!window.confirm('Remove everything from your cart?')) return;
+    async function handleClear() {
+        const sure = await confirm({
+            title: 'Empty your cart?',
+            message: 'Every dish is removed. Your delivery address stays.',
+            confirmLabel: 'Empty the cart',
+            cancelLabel: 'Keep it',
+            tone: 'danger',
+            icon: '🛒',
+        });
+        if (!sure) return;
         void change(clear);
     }
 
+    // The page frame (background, width) around every state below
+    const frame = (children: ReactNode) => (
+        <main className="cart-page cartoon-page">
+            <div className="cart-wrap">{children}</div>
+        </main>
+    );
+
     if (status === 'loading') {
-        return <main><p>Loading...</p></main>;
+        return frame(<p className="cart-message">Loading...</p>);
     }
     if (status === 'anonymous') {
-        return <main><p><Link to="/login">Log in</Link> to see your cart.</p></main>;
+        return frame(
+            <div className="cart-card cart-empty">
+                <h1>Your cart</h1>
+                <p>Log in to see your cart.</p>
+                <Link to="/login" state={{ from: '/cart' }} className="cart-cta cart-cta--primary">Log in</Link>
+            </div>,
+        );
     }
     if (userId === null) {
-        return <main><p>Only customers have a cart.</p></main>;
+        return frame(<p className="cart-message">Only customers have a cart.</p>);
     }
     if (cart === null) {
-        return (
-            <main>
-                <h1>Your cart</h1>
-                {error ? <p role="alert">{error}</p> : <p>Loading...</p>}
-            </main>
+        return frame(
+            <>
+                <h1 className="cart-title">Your cart</h1>
+                {error ? <p className="cart-alert" role="alert">{error}</p> : <p className="cart-message">Loading...</p>}
+            </>,
         );
     }
     if (cart.items.length === 0) {
-        return (
-            <main>
-                <h1>Your cart</h1>
-                {error && <p role="alert">{error}</p>}
-                <p>Your cart is empty. <Link to="/">Find a restaurant</Link></p>
-            </main>
+        return frame(
+            <div className="cart-card cart-empty">
+                <div className="cart-empty-mascot" aria-hidden="true">
+                    <Logo size={84} />
+                </div>
+                <h1>Your cart is empty</h1>
+                {error && <p className="cart-alert" role="alert">{error}</p>}
+                <p>Hungry? Pick a restaurant and add something tasty.</p>
+                <Link to="/" className="cart-cta cart-cta--primary">Find a restaurant</Link>
+            </div>,
         );
     }
 
     const restaurant = cart.restaurant;
     const blockers = blockersFor(cart);
+    const robot = cart.robotDelivery;
+    const mode: DeliveryMode = choice === 'robot' && robot !== null ? 'robot' : 'human';
+    // The total of the chosen mode: the API checks the one we send against the same mode
+    const total = mode === 'robot' ? cart.robotTotalMinor : cart.totalMinor;
+    const deliveryFee = mode === 'robot' ? robot?.feeMinor : cart.delivery?.feeMinor;
 
-    return (
-        <main>
-            <h1>Your cart</h1>
-            {restaurant && (
-                <p>From <Link to={`/restaurants/${restaurant.id}`}>{restaurant.name}</Link></p>
-            )}
-            {error && <p role="alert">{error}</p>}
+    return frame(
+        <>
+            <div className="cart-head">
+                <h1 className="cart-title">Your cart</h1>
+                {restaurant && (
+                    <Link to={`/restaurants/${restaurant.id}`} className="cart-from">
+                        from <strong>{restaurant.name}</strong> →
+                    </Link>
+                )}
+            </div>
+            {error && <p className="cart-alert" role="alert">{error}</p>}
 
-            <ul>
-                {cart.items.map((line) => (
-                    <li key={line.menuItemId}>
-                        <strong>{line.name}</strong> {formatPrice(line.unitPriceMinor, line.currency)}
-                        {!line.available && <em> (not available right now)</em>}
-                        <div>
-                            <button
-                                type="button"
-                                aria-label={`One less ${line.name}`}
-                                disabled={busy || !restaurant}
-                                onClick={() => restaurant && setQuantity(line, restaurant.id, line.quantity - 1)}
-                            >
-                                −
-                            </button>
-                            {' '}{line.quantity}{' '}
-                            <button
-                                type="button"
-                                aria-label={`One more ${line.name}`}
-                                disabled={busy || !restaurant || !line.available || line.quantity >= MAX_QUANTITY}
-                                onClick={() => restaurant && setQuantity(line, restaurant.id, line.quantity + 1)}
-                            >
-                                +
-                            </button>
-                            {' '}{formatPrice(line.lineTotalMinor, line.currency)}{' '}
-                            <button type="button" disabled={busy} onClick={() => void change(() => removeItem(line.menuItemId))}>
-                                Remove
-                            </button>
-                        </div>
-                    </li>
-                ))}
-            </ul>
-            <button type="button" disabled={busy} onClick={handleClear}>
-                Empty the cart
-            </button>
+            <div className="cart-layout">
+                {/* ---------- The items ---------- */}
+                <section className="cart-card cart-items" aria-label="Items">
+                    <ul>
+                        {cart.items.map((line) => (
+                            <li key={line.menuItemId} className={line.available ? undefined : 'is-unavailable'}>
+                                <div className="cart-line-info">
+                                    <span className="cart-line-name">{line.name}</span>
+                                    <span className="cart-line-unit">
+                                        {formatPrice(line.unitPriceMinor, line.currency)} each
+                                        {!line.available && <em className="cart-line-gone"> · not available right now</em>}
+                                    </span>
+                                </div>
+                                <div className="cart-stepper">
+                                    <button
+                                        type="button"
+                                        aria-label={`One less ${line.name}`}
+                                        disabled={busy || !restaurant}
+                                        onClick={() => restaurant && setQuantity(line, restaurant.id, line.quantity - 1)}
+                                    >
+                                        −
+                                    </button>
+                                    <span className="cart-stepper-qty" aria-label={`${line.quantity} in cart`}>{line.quantity}</span>
+                                    <button
+                                        type="button"
+                                        aria-label={`One more ${line.name}`}
+                                        disabled={busy || !restaurant || !line.available || line.quantity >= MAX_QUANTITY}
+                                        onClick={() => restaurant && setQuantity(line, restaurant.id, line.quantity + 1)}
+                                    >
+                                        +
+                                    </button>
+                                </div>
+                                <span className="cart-line-total">{formatPrice(line.lineTotalMinor, line.currency)}</span>
+                                <button
+                                    type="button"
+                                    className="cart-remove"
+                                    aria-label={`Remove ${line.name}`}
+                                    disabled={busy}
+                                    onClick={() => void change(() => removeItem(line.menuItemId))}
+                                >
+                                    ✕
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    <button type="button" className="cart-clear" disabled={busy} onClick={() => void handleClear()}>
+                        Empty the cart
+                    </button>
+                </section>
 
-            <section>
-                <h2>Deliver to</h2>
-                {addresses === null ? (
-                    <p>Loading addresses...</p>
-                ) : addresses.length === 0 ? (
-                    <p>You have no saved addresses yet.</p>
-                ) : (
-                    <label>
-                        Address{' '}
+                {/* ---------- Address, delivery, totals, order ---------- */}
+                <aside className="cart-card cart-summary" aria-label="Order summary">
+                    <h2>Deliver to</h2>
+                    {addresses === null ? (
+                        <p className="cart-muted">Loading addresses...</p>
+                    ) : addresses.length === 0 ? (
+                        <p className="cart-muted">You have no saved addresses yet.</p>
+                    ) : (
                         <select
+                            className="cart-select"
+                            aria-label="Delivery address"
                             value={cart.address?.id ?? ''}
                             disabled={busy}
                             onChange={(e) => {
@@ -213,49 +284,99 @@ export default function CartPage() {
                                 </option>
                             ))}
                         </select>
-                    </label>
-                )}{' '}
-                <Link to="/addresses">Manage addresses</Link>
-            </section>
+                    )}
+                    <Link to="/addresses" className="cart-manage">Manage addresses</Link>
 
-            <section>
-                <h2>Summary</h2>
-                <p>Subtotal: {formatPrice(cart.subtotalMinor, cart.currency)}</p>
-                {cart.delivery && (
-                    <p>
-                        Delivery ({(cart.delivery.distanceM / 1000).toFixed(1)} km, about{' '}
-                        {Math.ceil(cart.delivery.durationS / 60)} min): {formatPrice(cart.delivery.feeMinor, cart.currency)}
-                    </p>
-                )}
-                {cart.deliveryError && (
-                    <p role="alert">
-                        {DELIVERY_ERROR_TEXT[cart.deliveryError] ?? 'The delivery fee cannot be calculated.'}{' '}
-                        {cart.deliveryError === 'ROUTING_UNAVAILABLE' && (
-                            <button type="button" disabled={busy} onClick={() => void change(refresh)}>
-                                Try again
-                            </button>
+                    {cart.delivery && robot !== null && (
+                        <fieldset className="cart-modes" disabled={busy}>
+                            <legend>How should it come? ({km(cart.delivery.distanceM)})</legend>
+                            <label className={`cart-mode${mode === 'human' ? ' is-chosen' : ''}`}>
+                                <input
+                                    type="radio"
+                                    name="deliveryMode"
+                                    checked={mode === 'human'}
+                                    onChange={() => setChoice('human')}
+                                />
+                                <span className="cart-mode-icon" aria-hidden="true">🛵</span>
+                                <span className="cart-mode-text">
+                                    <strong>Courier</strong>
+                                    <span>about {minutes(cart.delivery.durationS)}</span>
+                                </span>
+                                <span className="cart-mode-fee">{formatPrice(cart.delivery.feeMinor, cart.currency)}</span>
+                            </label>
+                            <label className={`cart-mode${mode === 'robot' ? ' is-chosen' : ''}`}>
+                                <input
+                                    type="radio"
+                                    name="deliveryMode"
+                                    checked={mode === 'robot'}
+                                    onChange={() => setChoice('robot')}
+                                />
+                                <span className="cart-mode-icon" aria-hidden="true">🤖</span>
+                                <span className="cart-mode-text">
+                                    <strong>{ROBOT_TEXT[robot.vehicle]}</strong>
+                                    <span>about {minutes(robot.etaS)}</span>
+                                </span>
+                                <span className="cart-mode-fee">{formatPrice(robot.feeMinor, cart.currency)}</span>
+                            </label>
+                            {mode === 'robot' && (
+                                <p className="cart-muted">The robot can't come up to your door: it waits on the street outside your address. Go out and meet it to take your order.</p>
+                            )}
+                        </fieldset>
+                    )}
+
+                    {cart.deliveryError && (
+                        <p className="cart-alert" role="alert">
+                            {DELIVERY_ERROR_TEXT[cart.deliveryError] ?? 'The delivery fee cannot be calculated.'}{' '}
+                            {cart.deliveryError === 'ROUTING_UNAVAILABLE' && (
+                                <button type="button" className="cart-retry" disabled={busy} onClick={() => void change(refresh)}>
+                                    Try again
+                                </button>
+                            )}
+                        </p>
+                    )}
+
+                    <dl className="cart-totals">
+                        <div>
+                            <dt>Subtotal</dt>
+                            <dd>{formatPrice(cart.subtotalMinor, cart.currency)}</dd>
+                        </div>
+                        {cart.delivery && deliveryFee !== undefined && (
+                            <div>
+                                <dt>
+                                    Delivery
+                                    {robot === null && (
+                                        <span className="cart-muted"> · {km(cart.delivery.distanceM)}, about {minutes(cart.delivery.durationS)}</span>
+                                    )}
+                                </dt>
+                                <dd>{formatPrice(deliveryFee, cart.currency)}</dd>
+                            </div>
                         )}
-                    </p>
-                )}
-                {cart.totalMinor !== null && (
-                    <p><strong>Total: {formatPrice(cart.totalMinor, cart.currency)}</strong></p>
-                )}
-            </section>
+                        {total !== null && (
+                            <div className="cart-total">
+                                <dt>Total</dt>
+                                <dd>{formatPrice(total, cart.currency)}</dd>
+                            </div>
+                        )}
+                    </dl>
 
-            {blockers.length > 0 ? (
-                <section>
-                    <h2>Before you can order</h2>
-                    <ul>
-                        {blockers.map((text) => (
-                            <li key={text}>{text}</li>
-                        ))}
-                    </ul>
-                </section>
-            ) : (
-                 cart.totalMinor !== null && (
-                    <PlaceOrderButton totalMinor={cart.totalMinor} currency={cart.currency} disabled={busy} />
-                )
-            )}
-        </main>
+                    {blockers.length > 0 ? (
+                        <div className="cart-blockers">
+                            <strong>Before you can order</strong>
+                            <ul>
+                                {blockers.map((text) => (
+                                    <li key={text}>{text}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : (
+                        total !== null && (
+                            <div className="cart-order">
+                                <PlaceOrderButton totalMinor={total} deliveryMode={mode} currency={cart.currency} disabled={busy} />
+                            </div>
+                        )
+                    )}
+                </aside>
+            </div>
+        </>,
     );
 }

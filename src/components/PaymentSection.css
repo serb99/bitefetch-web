@@ -1,0 +1,219 @@
+/* The payment card on the order page while the order waits for payment (PaymentSection + PaymentForm).
+   Prefix pay-. The card fields themselves are inside Stripe's iframe: they are styled by the Appearance API in
+   PaymentForm.tsx, not here. */
+
+.pay-card {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+
+  padding: 20px 24px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+  color: var(--ink);
+}
+
+.pay-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pay-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+/* ⏱ 12:34, red in the last minute */
+.pay-timer {
+  padding: 3px 12px 1px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums; /* the digits do not jump while counting */
+}
+
+.pay-timer--hurry {
+  border-color: #9e1623;
+  background: #ffe1e3;
+  color: #9e1623;
+  animation: pay-pulse 1s ease-in-out infinite;
+}
+
+@keyframes pay-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* A declined card: what happened and how many tries are left */
+.pay-declined {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 2.5px solid #9e1623;
+  border-radius: 14px;
+  background: #ffe1e3;
+  color: #7a1019;
+  font-weight: 600;
+}
+
+.pay-attempts {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 10px 0;
+  border-radius: 999px;
+  background: #9e1623;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* Waiting: loading the form, or confirming after Stripe accepted the card */
+.pay-waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 14px;
+  font-weight: 700;
+}
+
+.pay-spinner {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--ink);
+  border-top-color: var(--yellow);
+  border-radius: 50%;
+  animation: pay-spin 0.8s linear infinite;
+}
+
+@keyframes pay-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pay-alert {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  background: #ffe1e3;
+  font-weight: 700;
+}
+
+.pay-retry {
+  padding: 2px 12px 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ---------- The form and the Pay button ---------- */
+
+.pay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pay-btn {
+  width: 100%;
+  padding: 12px 18px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--red);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.pay-btn:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--red-hover);
+}
+
+.pay-btn:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.pay-btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.pay-secure {
+  margin: -4px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+/* Cancel: there, but quieter than paying */
+.pay-cancel {
+  display: block;
+  margin: 14px auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9e1623;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pay-cancel:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pay-card button:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+@media (max-width: 520px) {
+  .pay-card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay-btn {
+    transition: none;
+  }
+
+  .pay-btn:hover:not(:disabled) {
+    transform: none;
+  }
+
+  .pay-timer--hurry,
+  .pay-spinner {
+    animation: none;
+  }
+}

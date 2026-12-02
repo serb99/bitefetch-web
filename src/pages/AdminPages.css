@@ -1,0 +1,1115 @@
+/* Admin pages (/admin/*). Background, font and padding come from .cartoon-page (index.css).
+   adm-: the shell (title, tab menu) and the pieces every admin page shares (buttons, ReasonAction, problem box,
+   segmented filter, count, empty state). apps-: the applications page. The other admin pages (users, orders,
+   incidents, cancel requests, fleet, settings) are styled further down. */
+
+.adm-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --green: #2f9e5b;
+  --cream: #fffaf0;
+}
+
+.adm-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.adm-page a:focus-visible,
+.adm-page button:focus-visible,
+.adm-page input:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------- Shell: title + tabs ---------- */
+
+.adm-title {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.adm-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--cream);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.adm-tab {
+  padding: 4px 14px 2px;
+  border: 2.5px solid transparent;
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.adm-tab:hover {
+  background: #fff1cf;
+}
+
+/* the open page: yellow, pressed in (like the header's current page) */
+.adm-tab[aria-current='page'] {
+  border-color: var(--ink);
+  background: var(--yellow);
+}
+
+/* ---------- Shared: section head, count, segmented filter ---------- */
+
+.adm-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 20px;
+  margin-bottom: 16px;
+}
+
+.adm-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+
+.adm-count {
+  min-width: 34px;
+  padding: 0 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.adm-segment {
+  display: inline-flex;
+  padding: 3px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.adm-segment button {
+  padding: 4px 14px 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.adm-segment button:hover {
+  background: #fff1cf;
+}
+
+.adm-segment button[aria-pressed='true'] {
+  background: var(--yellow);
+}
+
+.adm-message {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.adm-problem {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 2.5px solid #9e1623;
+  border-radius: 14px;
+  background: #ffe1e3;
+  color: #7a1019;
+  font-weight: 700;
+}
+
+.adm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 30px 16px;
+  border: 3px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 24px;
+  background: rgba(255, 250, 240, 0.7);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.adm-empty span {
+  font-size: 2.4rem;
+}
+
+/* ---------- Shared buttons ---------- */
+
+.adm-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px 4px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.adm-btn:hover:not(:disabled) {
+  transform: translate(-1px, -2px) rotate(-2deg);
+  box-shadow: 5px 5px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.adm-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.adm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.adm-btn--go {
+  background: var(--green);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.adm-btn--go:hover:not(:disabled) {
+  background: #38b368;
+}
+
+.adm-btn--red {
+  background: var(--red);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.adm-btn--red:hover:not(:disabled) {
+  background: var(--red-hover);
+}
+
+.adm-btn--danger {
+  background: var(--cream);
+  color: #9e1623;
+}
+
+.adm-btn--danger:hover:not(:disabled) {
+  background: #ffe1e3;
+}
+
+/* ReasonAction opened: the reason field + confirm + Cancel in one row */
+.adm-reason {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-input {
+  min-width: min(100%, 260px);
+  padding: 6px 12px 4px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.adm-input::placeholder {
+  color: rgba(58, 26, 18, 0.4);
+}
+
+/* ---------- Applications ---------- */
+
+.apps-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apps-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.apps-card--approved {
+  background: #f3fbf6;
+}
+
+.apps-card--rejected {
+  background: #fbf6f2;
+}
+
+.apps-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.apps-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cream);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.apps-who {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.apps-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.apps-contact {
+  font-size: 0.92rem;
+  font-weight: 600;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.apps-role {
+  flex: none;
+  padding: 1px 12px 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  transform: rotate(-2deg);
+}
+
+.apps-role--owner {
+  background: #ffe1e3;
+}
+
+.apps-role--courier {
+  background: #d9efff;
+}
+
+/* the restaurant an owner applied for */
+.apps-restaurant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border: 2.5px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 14px;
+  background: var(--cream);
+}
+
+.apps-restaurant > span:first-child {
+  font-size: 1.3rem;
+}
+
+.apps-restaurant > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.apps-address {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.apps-restaurant.is-claimed {
+  border: 2.5px solid #9e1623;
+  background: #ffe1e3;
+}
+
+.apps-warning {
+  padding: 1px 10px 0;
+  border-radius: 999px;
+  background: #9e1623;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.apps-vehicle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.apps-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.apps-attempt,
+.apps-account {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(58, 26, 18, 0.08);
+}
+
+/* the last allowed application: worth a second look before rejecting */
+.apps-attempt.is-last {
+  background: #fff3b0;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.apps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(58, 26, 18, 0.2);
+}
+
+.apps-decided {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.apps-decided--approved {
+  border: 2px solid #1c6b3c;
+  background: #e3f7ea;
+  color: #1c6b3c;
+}
+
+.apps-decided--rejected {
+  border: 2px solid #9e1623;
+  background: #ffe1e3;
+  color: #7a1019;
+}
+
+.apps-reason {
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 520px) {
+  .apps-top {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-tab,
+  .adm-btn {
+    transition: none;
+  }
+
+  .adm-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ======================================================================================================
+   The other admin pages: users, orders, order detail, incidents, cancel requests, settings, fleet.
+   Shared pieces first, then each page.
+   ====================================================================================================== */
+
+/* Screen readers only */
+.adm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.adm-intro {
+  margin: -6px 0 16px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.adm-muted {
+  margin: 0;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+/* a small grey second line under a name / code */
+.adm-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.adm-sub-inline {
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.adm-wrap-any {
+  overflow-wrap: anywhere;
+}
+
+.adm-code {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.adm-money {
+  color: var(--red);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.adm-num {
+  text-align: right;
+}
+
+.adm-tag {
+  padding: 0 8px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.5;
+  opacity: 0.8;
+  vertical-align: middle;
+}
+
+/* Status pills, coloured by meaning (Pill + TONE in AdminPages.tsx) */
+.adm-pill {
+  display: inline-block;
+  padding: 0 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.adm-pill--good { background: #c9f2d6; color: #1c6b3c; }
+.adm-pill--info { background: #d9efff; color: #1c4a6b; }
+.adm-pill--warn { background: #fff3b0; color: var(--ink); }
+.adm-pill--bad { background: #ffe1e3; color: #9e1623; }
+.adm-pill--muted { background: #e9e1d8; color: #6b5a50; }
+
+.adm-alarm {
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #9e1623;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.adm-count--live {
+  border-color: #1c6b3c;
+  background: #c9f2d6;
+  color: #1c6b3c;
+  font-size: 0.9rem;
+}
+
+/* A white card (detail sections, list items) */
+.adm-card {
+  padding: 16px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.adm-card h3 {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.adm-back {
+  display: inline-flex;
+  margin-bottom: 16px;
+  padding: 4px 14px 2px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.adm-back:hover {
+  background: var(--yellow);
+}
+
+/* a quoted detail or note */
+.adm-quote {
+  margin: 4px 0 0;
+  padding: 6px 12px;
+  border-left: 4px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.adm-stamp {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.adm-stamp--good {
+  border: 2px solid #1c6b3c;
+  background: #e3f7ea;
+  color: #1c6b3c;
+}
+
+.adm-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Filters row (users, orders) ---------- */
+
+.adm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--cream);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.adm-filters-grow {
+  flex: 1 1 220px;
+}
+
+.adm-filters .adm-input {
+  padding: 7px 12px 5px;
+}
+
+.adm-select {
+  padding: 7px 34px 5px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%233a1a12' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 14px 14px,
+    #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adm-select:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------- Tables (users, orders, fleet) ---------- */
+
+.adm-table-card {
+  overflow-x: auto; /* wide tables scroll inside the card on small screens */
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.98rem;
+}
+
+.adm-table th {
+  padding: 10px 14px 8px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--yellow);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.adm-table th.adm-num {
+  text-align: right;
+}
+
+.adm-table td {
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+
+.adm-table tbody tr + tr td {
+  border-top: 2px dashed rgba(58, 26, 18, 0.15);
+}
+
+.adm-table tbody tr:hover td {
+  background: #fffaf0;
+}
+
+.adm-table tr.is-faded td {
+  opacity: 0.55;
+}
+
+.adm-role {
+  padding: 0 9px;
+  border-radius: 8px;
+  background: rgba(58, 26, 18, 0.08);
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.adm-role--restaurant_owner { background: #ffe1e3; }
+.adm-role--courier { background: #d9efff; }
+.adm-role--admin { background: var(--yellow); }
+
+.adm-fresh {
+  color: #1c6b3c;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ---------- Order detail ---------- */
+
+.adm-order-head {
+  margin-bottom: 20px;
+}
+
+.adm-order-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.adm-order-title h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 800;
+}
+
+.adm-order-title .adm-pill {
+  font-size: 0.95rem;
+  transform: rotate(-2deg);
+}
+
+.adm-order-from {
+  margin: 6px 0 12px;
+  font-weight: 700;
+}
+
+.adm-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.adm-facts div {
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--cream);
+}
+
+.adm-facts dt {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.adm-facts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+
+.adm-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 2px dashed rgba(58, 26, 18, 0.2);
+  list-style: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.adm-timeline span {
+  font-weight: 800;
+}
+
+.adm-ended {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f1ebe4;
+  font-weight: 600;
+}
+
+.adm-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 20px;
+}
+
+.adm-action-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.adm-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--cream);
+}
+
+.adm-item.is-done {
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+.adm-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.adm-item-title {
+  font-size: 1.1rem;
+}
+
+/* ---------- Read-only order chat ---------- */
+
+.adm-chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.adm-chat-head h3 {
+  margin: 0;
+}
+
+.adm-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 420px;
+  margin: 12px 0 0;
+  padding: 12px;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: var(--cream);
+  list-style: none;
+}
+
+.adm-chat-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 78%;
+}
+
+.adm-chat-msg--left {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.adm-chat-msg--right {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.adm-chat-bubble {
+  padding: 6px 12px 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.adm-chat-msg--left .adm-chat-bubble { border-bottom-left-radius: 4px; }
+.adm-chat-msg--right .adm-chat-bubble { border-bottom-right-radius: 4px; background: #ffe1e3; }
+
+.adm-chat-msg small {
+  margin: 2px 4px 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.65;
+}
+
+.adm-chat-system {
+  align-self: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(58, 26, 18, 0.08);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* ---------- Incidents, cancel requests: cards in a grid ---------- */
+
+.adm-grid-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-item-card.is-open {
+  border-left-width: 10px;
+  border-left-color: var(--yellow);
+}
+
+.adm-item-card.is-done {
+  background: #f7faf8;
+}
+
+/* ---------- Settings ---------- */
+
+.adm-settings {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--ink);
+  list-style: none;
+}
+
+.adm-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 90px;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px 16px;
+}
+
+.adm-setting + .adm-setting {
+  border-top: 2px dashed rgba(58, 26, 18, 0.15);
+}
+
+.adm-setting.is-changed {
+  background: #fff7dc;
+}
+
+.adm-setting-text code {
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--cream);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.adm-setting-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.adm-number {
+  width: 130px;
+  padding: 6px 10px 4px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.adm-range {
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.adm-fixed {
+  font-weight: 800;
+  opacity: 0.7;
+}
+
+.adm-setting-save {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- Fleet ---------- */
+
+.adm-map {
+  margin-bottom: 20px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.adm-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 2px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.adm-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.adm-toggle-box {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  color: transparent;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.adm-toggle:has(input:checked) {
+  background: var(--yellow);
+}
+
+.adm-toggle:has(input:checked) .adm-toggle-box {
+  background: var(--ink);
+  color: #fff;
+}
+
+.adm-toggle:has(input:focus-visible) {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 640px) {
+  .adm-setting {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .adm-setting-save {
+    grid-column: 1 / -1;
+  }
+}

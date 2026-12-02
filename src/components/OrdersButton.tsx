@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import './OrdersButton.css'
 
 export function OrdersButton() {
   return (
-    <Link to="/orders" className="header-btn header-btn--ghost orders-btn" aria-label="My orders">
+    <NavLink to="/orders" className="header-btn header-btn--ghost orders-btn" aria-label="My orders">
       <svg className="orders-icon" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
         {/* the receipt, with a torn zigzag bottom */}
         <path
@@ -17,6 +17,6 @@ export function OrdersButton() {
         <path className="orders-total" d="M11.5 22.2 H16" />
       </svg>
       <span className="orders-label">Orders</span>
-    </Link>
+    </NavLink>
   )
 }

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useCart } from '../cart/useCart'
 import './CartButton.css'
 
@@ -7,7 +7,7 @@ export function CartButton() {
   const label = `Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`
 
   return (
-    <Link to="/cart" className="header-btn header-btn--ghost cart-btn" aria-label={label}>
+    <NavLink to="/cart" className="header-btn header-btn--ghost cart-btn" aria-label={label}>
       <span className="cart-icon-wrap" aria-hidden="true">
         <span className="cart-speed" />
         <svg className="cart-icon" viewBox="0 0 32 32" width="28" height="28">
@@ -37,6 +37,6 @@ export function CartButton() {
           {itemCount > 99 ? '99+' : itemCount}
         </span>
       )}
-    </Link>
+    </NavLink>
   )
 }

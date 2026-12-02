@@ -16,7 +16,17 @@ export interface DeliveryQuote {
     feeMinor: number;
 }
 
-export type DeliveryError = 'ADDRESS_OUT_OF_RANGE' | 'NO_ROUTE' | 'ROUTING_UNAVAILABLE';
+// Robot delivery. 'robot' rides the sidewalk (up to 2 km), 'robot_car' the road beyond that.
+export type RobotVehicle = 'robot' | 'robot_car';
+
+export interface RobotQuote {
+    vehicle: RobotVehicle;
+    distanceM: number;
+    feeMinor: number;
+    etaS: number;   // robot travel time from the restaurant (6 km/h on foot, car time x 1.25 by car)
+}
+
+export type DeliveryError ='ADDRESS_OUT_OF_RANGE' | 'NO_ROUTE' | 'ROUTING_UNAVAILABLE';
 
 export interface Cart {
     restaurant: { id: string; name: string; orderable: boolean } | null;
@@ -26,9 +36,12 @@ export interface Cart {
     currency: string;
     minOrderMinor: number;
     meetsMinOrder: boolean;
-    delivery: DeliveryQuote | null;
+    delivery: DeliveryQuote | null;   // the human courier quote
     deliveryError: DeliveryError | null;
-    totalMinor: number | null;   // null until the fee is known (needs items + address + a route)
+    totalMinor: number | null;   // subtotal + human fee; null until the fee is known (needs items + address + a route)
+    // null when the fee is unknown or robots are off (the API has no Stripe test key)
+    robotDelivery: RobotQuote | null;
+    robotTotalMinor: number | null;   // subtotal + robot fee: the total to send with deliveryMode 'robot'
 }
 
 // Every change returns the whole updated cart, so the UI never computes totals itself.

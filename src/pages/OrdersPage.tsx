@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { listOrders, type OrderStatus, type OrderSummary } from '../api/orders';
 import { RepeatOrderButton } from '../components/RepeatOrderButton';
 import { formatPrice } from '../utils/formatPrice';
 import { STATUS_TEXT } from '../utils/orderStatus';
+import './OrdersPage.css';
 
 const PAGE_SIZE = 20;
 // Finished orders can be repeated; an active one is still on its way
@@ -56,46 +57,64 @@ export default function OrdersPage() {
         }
     }
 
+    // Prefix olist- (order- is the order page, orders- the header button)
+    const frame = (children: ReactNode) => (
+        <main className="olist-page cartoon-page">
+            <div className="olist-wrap">{children}</div>
+        </main>
+    );
+
     if (status === 'loading') {
-        return <main><p>Loading...</p></main>;
+        return frame(<p className="olist-message">Loading...</p>);
     }
     if (status === 'anonymous') {
-        return <main><p><Link to="/login">Log in</Link> to see your orders.</p></main>;
+        return frame(
+            <p className="olist-message"><Link to="/login" state={{ from: '/orders' }}>Log in</Link> to see your orders.</p>,
+        );
     }
     if (userId === null) {
-        return <main><p>Only customers have orders.</p></main>;
+        return frame(<p className="olist-message">Only customers have orders.</p>);
     }
 
-    return (
-        <main>
-            <h1>My orders</h1>
-            {error && <p role="alert">{error}</p>}
-            {orders === null && !error && <p>Loading...</p>}
+    return frame(
+        <>
+            <h1 className="olist-title">My orders</h1>
+            {error && <p className="olist-alert" role="alert">{error}</p>}
+            {orders === null && !error && <p className="olist-message">Loading...</p>}
             {orders?.length === 0 && (
-                <p>No orders yet. <Link to="/">Find a restaurant</Link></p>
+                <div className="olist-empty">
+                    <p>No orders yet. Hungry?</p>
+                    <Link to="/" className="olist-cta">Find a restaurant</Link>
+                </div>
             )}
             {orders && orders.length > 0 && (
-                <ul>
+                <ul className="olist-items">
                     {orders.map((o) => (
-                        <li key={o.id}>
-                            <Link to={`/orders/${o.id}`}>
-                                <strong>{o.orderCode}</strong> {o.restaurantName}
+                        <li key={o.id} className="olist-item">
+                            {/* the whole top of the card opens the order */}
+                            <Link to={`/orders/${o.id}`} className="olist-link">
+                                <span className="olist-top">
+                                    <strong className="olist-restaurant">{o.restaurantName}</strong>
+                                    <span className={`olist-status olist-status--${o.status}`}>{STATUS_TEXT[o.status]}</span>
+                                </span>
+                                <span className="olist-meta">
+                                    {o.orderCode} · {dateTime.format(new Date(o.createdAt))} · {o.itemCount}{' '}
+                                    {o.itemCount === 1 ? 'product' : 'products'}
+                                </span>
+                                <span className="olist-total">{formatPrice(o.totalMinor, o.currency)} →</span>
                             </Link>
-                            <div>
-                                {dateTime.format(new Date(o.createdAt))} · {o.itemCount}{' '}
-                                {o.itemCount === 1 ? 'product' : 'products'} · {formatPrice(o.totalMinor, o.currency)} ·{' '}
-                                {STATUS_TEXT[o.status]}
-                            </div>
-                            {FINAL_STATUSES.includes(o.status) && <RepeatOrderButton orderId={o.id} />}
+                            {FINAL_STATUSES.includes(o.status) && (
+                                <div className="olist-repeat"><RepeatOrderButton orderId={o.id} /></div>
+                            )}
                         </li>
                     ))}
                 </ul>
             )}
             {hasMore && (
-                <button type="button" onClick={() => void loadMore()} disabled={loadingMore}>
+                <button type="button" className="olist-more" onClick={() => void loadMore()} disabled={loadingMore}>
                     {loadingMore ? 'Loading...' : 'Load more'}
                 </button>
             )}
-        </main>
+        </>,
     );
 }

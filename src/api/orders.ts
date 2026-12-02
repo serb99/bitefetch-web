@@ -6,6 +6,9 @@ export type OrderStatus =
 
 export type DispatchState = 'not_started' | 'searching' | 'no_courier' | 'assigned';
 
+// A human courier or a BiteFetch robot
+export type DeliveryMode = 'human' | 'robot';
+
 export type PaymentStatus ='pending' | 'authorized' | 'voided' | 'captured' | 'capture_failed';
 
 export interface OrderItem {
@@ -42,8 +45,9 @@ export interface Order {
     lastPaymentError: string | null;  // Stripe's message for the last decline, safe to show
     cancelReason: string | null;      // payment_window, too_many_attempts, abandoned_checkout, ...
     cancelNote: string | null;        // free text given with the cancel or the reject
-    // no_courier: the courier search gave up; with no courier assigned the customer may cancel (T18)
+    // no_courier: the courier search gave up; with no courier assigned the customer may cancel
     dispatchState: DispatchState;
+    deliveryMode: DeliveryMode;  // chosen at checkout
     createdAt: string;
 }
 
@@ -64,7 +68,7 @@ export interface OrderSummary {
     itemCount: number;
 }
 
-export type VehicleType = 'bike' | 'scooter' | 'car';
+export type VehicleType = 'bike' | 'scooter' | 'car' | 'robot' | 'robot_car';
 export type Leg = 'to_restaurant' | 'to_customer';
 
 export interface LatLng {
@@ -87,6 +91,7 @@ export interface OrderTracking {
     courier: {
         firstName: string;
         vehicleType: VehicleType;
+        isRobot: boolean;                  // The customer meets it at the street
         position: CourierPosition | null;  // null: the courier never sent a position
     } | null;
 }
@@ -103,11 +108,16 @@ export interface OrderRoute {
 }
 
 // The caller creates the idempotency key once per checkout attempt and passes the same key again on a retry.
-export function createOrder(expectedTotalMinor: number, idempotencyKey: string): Promise<CreatedOrder> {
+// expectedTotalMinor is the total of the chosen mode: cart.totalMinor (human) or cart.robotTotalMinor (robot).
+export function createOrder(
+    expectedTotalMinor: number,
+    deliveryMode: DeliveryMode,
+    idempotencyKey: string,
+): Promise<CreatedOrder> {
     return http<CreatedOrder>(`/orders`, {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey },
-        body: JSON.stringify({ expectedTotalMinor })
+        body: JSON.stringify({ expectedTotalMinor, deliveryMode })
     });
 }
 

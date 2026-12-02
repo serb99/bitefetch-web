@@ -12,6 +12,25 @@ export function setRefreshHandler(handler: (() => Promise<void>) | null): void {
     refreshHandler = handler;
 }
 
+// For the socket (realtime/socket.ts): it sends the token in its handshake instead of a header
+export function getAccessToken(): string | null {
+    return accessToken;
+}
+
+// For the socket: the same refresh the 401 retry uses (one shared refresh per tab, see refreshSession).
+// false: the session is gone (the refresh handler has already logged the UI out).
+export async function refreshAccessToken(): Promise<boolean> {
+    if (!refreshHandler) {
+        return false;
+    }
+    try {
+        await refreshHandler();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export class ApiError extends Error {
     status: number;
     code: string;

@@ -1,0 +1,488 @@
+/* Account pages (/account/delete, /activate, /forgot-password). Background, font and padding come from .cartoon-page (index.css);
+   the card follows the login page. Prefix acct-. The other pages in AccountPages.tsx (reset password,
+   reapply) are not styled yet. */
+
+.acct-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* ---------- The card ---------- */
+
+.acct-card {
+  width: 100%;
+  max-width: 460px;
+  margin-top: 36px;
+  padding: 0 32px 26px;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  background: var(--cream);
+  box-shadow: 8px 8px 0 var(--ink);
+  text-align: center;
+}
+
+/* Round badge on the card's top edge (like the login mascot), pink for "danger" */
+.acct-badge {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: -48px auto 8px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ffd9dc 100%);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.acct-badge--bye {
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff1c4 100%);
+  animation: acct-wave 1.2s ease-in-out 2;
+}
+
+/* Activation page: green = done, yellow = a problem with the link, white = working on it */
+.acct-badge--ok {
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #c9f2d6 100%);
+  animation: acct-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.acct-badge--warn {
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff1c4 100%);
+}
+
+.acct-badge--wait {
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff6dc 100%);
+}
+
+@keyframes acct-pop {
+  0% { transform: scale(0.4) rotate(-20deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* "Activating..." */
+.acct-dots {
+  display: inline-flex;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.acct-dots span {
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  animation: acct-bounce 1s ease-in-out infinite;
+}
+
+.acct-dots span:nth-child(2) { animation-delay: 0.15s; }
+.acct-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes acct-bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-8px); }
+}
+
+/* Owners and couriers: what comes after the email */
+.acct-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 2.5px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 16px;
+  background: #fff;
+  list-style: none;
+  text-align: left;
+  font-weight: 700;
+}
+
+.acct-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.6;
+}
+
+.acct-steps li.is-done,
+.acct-steps li.is-now {
+  opacity: 1;
+}
+
+.acct-steps span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.acct-steps li.is-done span {
+  background: #5cc98a;
+}
+
+.acct-steps li.is-now span {
+  background: var(--yellow);
+}
+
+/* Forgot password: where the link really goes in development */
+.acct-devnote {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 2px 12px 0;
+  border: 2px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+/* a ghost pill placed above the red button instead of below it */
+.acct-btn--top {
+  margin: 10px 0 14px;
+}
+
+/* "A new link is on its way" */
+.acct-done {
+  margin: 0;
+  padding: 10px 14px;
+  border: 2.5px solid #1c6b3c;
+  border-radius: 14px;
+  background: #e3f7ea;
+  color: #1c6b3c;
+  font-weight: 700;
+}
+
+@keyframes acct-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(12deg); }
+}
+
+.acct-card h1 {
+  margin: 0;
+  font-size: 2.1rem;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.acct-subtitle {
+  margin: 4px 0 18px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.acct-text {
+  margin: 0 0 20px;
+  font-weight: 600;
+}
+
+.acct-loading {
+  margin: 0;
+  padding-top: 26px;
+  font-weight: 700;
+}
+
+/* ---------- What happens: three rows with a round icon ---------- */
+
+.acct-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 2.5px dashed rgba(58, 26, 18, 0.35);
+  border-radius: 16px;
+  background: #fff;
+  list-style: none;
+  text-align: left;
+}
+
+.acct-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.acct-fact-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.acct-fact--gone .acct-fact-icon {
+  background: var(--red);
+  color: #fff;
+}
+
+.acct-fact--kept .acct-fact-icon {
+  background: #5cc98a;
+  color: var(--ink);
+}
+
+.acct-fact--wait .acct-fact-icon {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+/* ---------- Form ---------- */
+
+.acct-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.acct-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.acct-field input {
+  width: 100%;
+  padding: 10px 14px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.acct-field input:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* Password with the show / hide button inside the field */
+.acct-password {
+  position: relative;
+  display: block;
+}
+
+.acct-password input {
+  padding-right: 52px;
+}
+
+.acct-eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.acct-eye:hover {
+  background: #fff1cf;
+}
+
+.acct-eye:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 1px;
+}
+
+/* Confirm checkbox: a tile that turns pink when ticked */
+.acct-confirm {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.acct-confirm input {
+  /* visually hidden, still focusable and read by screen readers */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.acct-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: transparent;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
+}
+
+.acct-confirm:hover {
+  background: #fff1cf;
+}
+
+.acct-confirm:has(input:checked) {
+  background: #ffe1e3;
+}
+
+.acct-confirm:has(input:checked) .acct-check {
+  background: var(--red);
+  color: #fff;
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.acct-confirm:has(input:focus-visible) {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* ---------- Problem box (the login page's red box) ---------- */
+
+.acct-problem {
+  margin: 0;
+  padding: 10px 14px;
+  border: 2.5px solid #9e1623;
+  border-radius: 14px;
+  background: #ffe1e3;
+  color: #7a1019;
+  font-weight: 700;
+}
+
+/* ---------- Buttons (the same squishy pill as the rest of the app) ---------- */
+
+.acct-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.acct-btn--red {
+  width: 100%;
+  margin-top: 4px;
+  padding: 11px 20px 9px;
+  background: var(--red);
+  color: #fff;
+  font-size: 1.2rem;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.acct-btn--red:hover:not(:disabled) {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--red-hover);
+}
+
+/* Disabled until the box is ticked: flat and grey, so it clearly is not ready yet */
+.acct-btn--red:disabled {
+  background: #d9c9c0;
+  box-shadow: 0 0 0 var(--ink);
+  transform: translate(4px, 4px);
+  text-shadow: none;
+  color: rgba(58, 26, 18, 0.6);
+  cursor: not-allowed;
+}
+
+.acct-btn--ghost {
+  margin-top: 18px;
+  padding: 6px 18px 4px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.acct-btn--ghost:hover {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.acct-btn:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.acct-btn:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 480px) {
+  .acct-card {
+    padding: 0 18px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-btn,
+  .acct-check,
+  .acct-confirm {
+    transition: none;
+  }
+
+  .acct-badge--bye,
+  .acct-badge--ok,
+  .acct-dots span {
+    animation: none;
+  }
+
+  .acct-btn:hover:not(:disabled),
+  .acct-confirm:has(input:checked) .acct-check {
+    transform: none;
+  }
+}
