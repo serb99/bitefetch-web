@@ -10,7 +10,7 @@ import { Logo } from '../components/Logo';
 import './SignupPage.css';
 
 // /signup: a customer, a restaurant owner or a courier. Owners and couriers then wait for an admin;
-// everyone first confirms the email. In dev the activation link is printed in the API's console.
+// everyone first confirms the email (in dev the mail lands in Mailpit: http://localhost:8025).
 
 type Kind = 'customer' | 'restaurant_owner' | 'courier';
 
@@ -200,7 +200,6 @@ export default function SignupPage() {
                     {kind !== 'customer' && (
                         <p className="signup-info">After that, an admin reviews your application. You can log in once it is approved.</p>
                     )}
-                    <p className="signup-muted">Development: the link is printed in the API's console.</p>
                     <div className="signup-done-actions">
                         <button type="button" className="signup-ghost" disabled={resent} onClick={() => void resendActivation(doneFor).then(() => setResent(true)).catch(() => {})}>
                             {resent ? 'Sent again' : 'Send the link again'}

@@ -1,5 +1,5 @@
 /* Home page. Everything is scoped under .home: AddressSearch and UseMyLocation are also used on other pages
-   (signup, addresses), which stay unstyled until their own pass. Same cartoon language as the header:
+   (signup, addresses), which style them under their own prefixes. Same cartoon language as the header:
    ink outlines, offset shadows, Baloo 2, red / yellow / cream. */
 
 .home {

@@ -4,7 +4,7 @@ React frontend for BiteFetch. The API is in the sibling repo `bitefetch-api` (re
 Workflow rules (give code piece by piece to paste it, no git, no test runs) are in the workspace CLAUDE.md one level up.
 
 ## Stack
-Vite, React, TypeScript, react-router-dom. No UI library. Styling is minimal on purpose; a styling pass comes later (maybe v0).
+Vite, React, TypeScript, react-router-dom. No UI library. Every page has the cartoon styling (plain CSS per file, see the styled-page sections below).
 Dev server on 127.0.0.1:5173 (strictPort), opened through nginx at http://localhost:8080. There is no API base URL env var:
 `api/http.ts` always calls the relative path `/api${path}`, and nginx strips `/api` and forwards to the API on port 3000.
 
@@ -89,6 +89,30 @@ deliveryMode (a changed mode = new Idempotency-Key) and handles ROBOTS_UNAVAILAB
   `npm run osm:import` puts these paths in menu_items.image_url (generated menus + a guess for existing items); the names
   must match MENU_IMAGES in bitefetch-api/scripts/osm/lib/menuTemplates.ts (a unit test there checks the files exist).
 - RestaurantPage shows item.imageUrl as a 48 px decorative image (alt="") before the dish name. Not checked in the browser.
+
+## Last unstyled pages (2026-12-13): every page is styled now (no plain <main> left)
+- CourierPage.tsx + CourierPage.css (prefix cour-; courier- is CourierMap.css's) on .cartoon-page via frame(): "Courier" +
+  subtitle, Live / "Reconnecting" pill, RoleBadge on the right; an action's problem as a sticky red bar with OK. Grid (one
+  column under 860 px: status, work, location): work column = offer card (pink band "🔔 New offer" + ⏱ timer pill, red and
+  pulsing at OFFER_URGENT_S 10 s; restaurant + 📍 address, dashed stat chips, green ✓ Accept, reason select (own ▾) + cream
+  Decline) or order card (yellow band "Go to the restaurant" / green band "On the way to the customer" + code; two legs as
+  steps 1 pick up / 2 deliver; items as a receipt; green "🛍️ I picked it up" / "🏠 Delivered" + white map-link pill;
+  "⚠️ Report a problem" quiet link → dashed form, red "Send to support") or a dashed idle card (waiting dots / 😴 offline);
+  right: status card (light, "You are online/offline", vehicle chip from VEHICLE, offline reason as a sticky note, wide
+  green Go online / cream Go offline) and location card (3 mode tiles, real radios hidden; test lat / lng; jump pills;
+  "Last position" + fresh / too old pill). Loading / load error in a small card. Logic unchanged.
+- components/RoleGate + RoleGate.css (prefix gate-): the three states as a small card on .cartoon-page: bouncing dots
+  "Loading...", 🔒 "Log in first" + red Log in (NEW: passes { from: pathname }, so Login returns to the page), 🚧 "Not your
+  page" + Home. Shows in front of the owner, courier and admin pages.
+- AccountPages ResetPasswordPage + ReapplyPage in the acct- card: reset = incomplete link (🔗, red "Ask for a new link"),
+  form (🔑, PasswordInput = show / hide inside the field, Saving... busy state (new)), done (🎉, red Log in). Reapply = 🔁,
+  the admin's reason as a yellow sticky quote, kept / at most 3 facts, email + PasswordInput, vehicle as 4 tiles (Keep /
+  bike / scooter / car; real radios hidden; same values as the old select), red "Send again", "Delete my account instead"
+  quiet link; done = 📨 + the 3-step list (application N of MAX sent / admin reviews / log in).
+- OrderPage LiveTracking: order-track card: round icon (🍳 to the restaurant, 🛵 to you, 🤖 robot), "Heading to the
+  restaurant" / "On the way to you" + the old sentence, green pinging "Live" pill or grey "Signal lost" when the position is
+  stale; the robot "meet it outside" text as a yellow sticky note; then the map. No courier yet: one card with 🔎 and
+  bouncing dots. Not checked in the browser.
 
 ## Owner menu (2026-11-27, tenth styled page)
 - OwnerPages.tsx MenuEditor + OwnerMenuPage.css (prefix omenu-; menu- is the customer menu's) on .cartoon-page:
@@ -204,8 +228,8 @@ deliveryMode (a changed mode = new Idempotency-Key) and handles ROBOTS_UNAVAILAB
   red "Send a new link"; after sending the form becomes a green "a new link is on its way" box). Logic unchanged.
 - ForgotPasswordPage (/forgot-password) in the same card: 🔑 badge, "No worries..." subtitle, email + red "Send the reset
   link" ("Sending...", new busy state), problem box, "Back to log in". Sent: 📬 "Check your email" with the address, spam
-  hint, a dashed "Development: printed in the API's console" pill, "Send it again" (back to the form, email kept) and red
-  "Back to log in". ResetPasswordPage and ReapplyPage are NOT styled yet.
+  hint, "Send it again" (back to the form, email kept) and red
+  "Back to log in". ResetPasswordPage and ReapplyPage: styled 2026-12-13 (see "Last unstyled pages").
 
 ## Signup page (2026-11-27, sixth styled page)
 - SignupPage.tsx + SignupPage.css (prefix signup-; the card follows the login page): mascot, "Join BiteFetch" + "Order,
@@ -227,8 +251,8 @@ deliveryMode (a changed mode = new Idempotency-Key) and handles ROBOTS_UNAVAILAB
   pending_payment: grid summary | PaymentSection. Other statuses: one column = EndedNote (grey card, reason + "released",
   the restaurant's note as a blockquote), OrderActions (one card: STATUS_HINT line per status, the no-courier note as a
   yellow sticky note, 💬 Chat with the restaurant (white pill) + Cancel order (cream pill, red text; only while canCancel),
-  "You can cancel until the restaurant accepts it." while placed), then LiveTracking / celebration (NOT styled
-  yet), then the summary. Ended orders (FINAL_STATUSES): RepeatOrderButton sits FIRST in the OrderActions row, wrapped in
+  "You can cancel until the restaurant accepts it." while placed), then LiveTracking (styled 2026-12-13) / celebration,
+  then the summary. Ended orders (FINAL_STATUSES): RepeatOrderButton sits FIRST in the OrderActions row, wrapped in
   .order-repeat and styled from OrderPage.css (red pill with a 🔁 ::before, error in a red box, "added, except ..." in a
   yellow box); the component itself has no classes (OrdersPage styles it through .olist-repeat). Logic unchanged (CustomerCancel lost its own no-courier text: it is in OrderActions now).
 - PaymentSection.tsx + PaymentSection.css (prefix pay-): card with "Payment" + ⏱ mm:ss timer pill (role=timer, tabular

@@ -213,7 +213,7 @@ function OrderView({ orderId, initialClientSecret }: { orderId: string; initialC
                     />
                 </div>
             ) : (
-                // Every other status: its own parts (not styled yet), then the summary
+                // Every other status: its own parts, then the summary
                 <div className="order-stack">
                     <EndedNote order={order} />
                     <OrderActions order={order} onOrderChange={applyOrder} />
@@ -302,21 +302,43 @@ function LiveTracking({ orderId, live }: { orderId: string; live: boolean }) {
         return null;
     }
     if (!tracking.leg || !tracking.courier) {
-        return <p>Waiting for a courier to take your order...</p>;
+        return (
+            <section className="order-card order-track order-track--waiting" aria-live="polite">
+                <span className="order-track-icon" aria-hidden="true">🔎</span>
+                <p>Waiting for a courier to take your order...</p>
+                <span className="order-track-dots" aria-hidden="true"><span /><span /><span /></span>
+            </section>
+        );
     }
 
     // A robot's "first name" is its code: say what it is, and that it will not climb the stairs
     const { firstName, isRobot } = tracking.courier;
     const name = isRobot ? `Robot ${firstName}` : firstName;
+    const toCustomer = tracking.leg === 'to_customer';
+    const stale = tracking.courier.position?.stale ?? false;
     return (
-        <section>
-            <p>
-                {tracking.leg === 'to_restaurant'
-                    ? `${name} is on the way to ${tracking.restaurant.name}`
-                    : isRobot
-                        ? `${name} is bringing your order. It can't come up to your door: go out and meet it on the street outside your address.`
-                        : `${name} is bringing your order`}
-            </p>
+        <section className="order-card order-track" aria-label="Live tracking">
+            <div className="order-track-head">
+                <span className="order-track-icon" aria-hidden="true">{isRobot ? '🤖' : toCustomer ? '🛵' : '🍳'}</span>
+                <div>
+                    <h2>{toCustomer ? 'On the way to you' : 'Heading to the restaurant'}</h2>
+                    <p className="order-track-line">
+                        {toCustomer
+                            ? `${name} is bringing your order`
+                            : `${name} is on the way to ${tracking.restaurant.name}`}
+                    </p>
+                </div>
+                {/* Live dot: green while the position is fresh, grey when it is old */}
+                <span className={`order-track-live${stale ? ' is-stale' : ''}`}>
+                    <span aria-hidden="true" />
+                    {stale ? 'Signal lost' : 'Live'}
+                </span>
+            </div>
+            {toCustomer && isRobot && (
+                <p className="order-track-note">
+                    🤖 It can't come up to your door: go out and meet it on the street outside your address.
+                </p>
+            )}
             <CourierMap
                 tracking={tracking}
                 route={routeState?.leg === tracking.leg ? routeState.route : null}

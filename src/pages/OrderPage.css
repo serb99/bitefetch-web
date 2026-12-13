@@ -1,7 +1,6 @@
 /* Order page (/orders/:id). Background, font and padding come from .cartoon-page (index.css).
    Prefix order- (singular): orders- belongs to the header's Orders button (OrdersButton.css).
-   The payment card is PaymentSection.css (pay-). The tracking map, chat, cancel and celebration parts of the
-   other statuses are not styled yet. */
+   The payment card is PaymentSection.css (pay-), the map CourierMap.css, the celebration DeliveredCelebration.css. */
 
 .order-page {
   --ink: #3a1a12;
@@ -431,6 +430,133 @@
   font-weight: 600;
 }
 
+/* ---------- Live tracking: who is coming, a live dot, the map ---------- */
+
+.order-track-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.order-track-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.order-track h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.order-track-line {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.order-track-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff1c4 100%);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+/* "● Live" pill: the dot pings while the position is fresh */
+.order-track-live {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 1px;
+  border: 2.5px solid #1c6b3c;
+  border-radius: 999px;
+  background: #e3f7ea;
+  color: #1c6b3c;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.order-track-live > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2fae64;
+  animation: order-ping 1.6s ease-out infinite;
+}
+
+.order-track-live.is-stale {
+  border-color: #8a7a72;
+  background: #efe9e4;
+  color: #5d4d45;
+}
+
+.order-track-live.is-stale > span {
+  background: #a5958c;
+  animation: none;
+}
+
+@keyframes order-ping {
+  0% { box-shadow: 0 0 0 0 rgba(47, 174, 100, 0.6); }
+  80%, 100% { box-shadow: 0 0 0 8px rgba(47, 174, 100, 0); }
+}
+
+/* Robot: meet it outside (the yellow sticky note of the actions card) */
+.order-track-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px 4px 14px 4px;
+  background: #fff3b0;
+  box-shadow: 2px 3px 0 rgba(58, 26, 18, 0.25);
+  font-weight: 600;
+  transform: rotate(-0.4deg);
+}
+
+/* No courier yet: one line with a search icon and bouncing dots */
+.order-track--waiting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.order-track--waiting p {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.order-track-dots {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.order-track-dots span {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  animation: order-bounce 1s ease-in-out infinite;
+}
+
+.order-track-dots span:nth-child(2) { animation-delay: 0.15s; }
+.order-track-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes order-bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
 /* ---------- Small screens and reduced motion ---------- */
 
 @media (max-width: 800px) {
@@ -456,5 +582,10 @@
   .order-btn:hover:not(:disabled),
   .order-repeat button:hover:not(:disabled) {
     transform: none;
+  }
+
+  .order-track-live > span,
+  .order-track-dots span {
+    animation: none;
   }
 }

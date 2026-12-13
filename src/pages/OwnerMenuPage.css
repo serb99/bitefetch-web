@@ -1,6 +1,6 @@
 /* Owner menu (/owner/menu, MenuEditor in OwnerPages.tsx). Background, font and padding come from .cartoon-page
    (index.css). Prefix omenu- (menu- is the customer menu page's). The restaurant settings page in the same file
-   (/owner/restaurant) is not styled yet. */
+   (/owner/restaurant) is OwnerRestaurantPage.css (orest-). */
 
 .omenu-page {
   --ink: #3a1a12;

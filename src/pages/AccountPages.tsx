@@ -145,7 +145,6 @@ export function ForgotPasswordPage() {
                 <h1>Check your email</h1>
                 <p className="acct-subtitle">If an account uses <strong>{email}</strong>, a reset link is on its way.</p>
                 <p className="acct-text">The link works for a limited time. No email? Check the spam folder, or send it again.</p>
-                <p className="acct-devnote">Development: the link is printed in the API's console.</p>
                 <button type="button" className="acct-btn acct-btn--ghost acct-btn--top" onClick={() => setDone(false)}>
                     Send it again
                 </button>
@@ -180,12 +179,14 @@ export function ResetPasswordPage() {
     const [password, setPassword] = useState('');
     const [again, setAgain] = useState('');
     const [done, setDone] = useState(false);
+    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     async function submit(e: FormEvent) {
         e.preventDefault();
         setError(null);
         if (password !== again) return setError('The two passwords are not the same.');
+        setBusy(true);
         try {
             await confirmPasswordReset(token!, password);
             setDone(true);
@@ -195,22 +196,83 @@ export function ResetPasswordPage() {
                 : err instanceof ApiError && err.code === 'VALIDATION_ERROR'
                     ? 'The password must have at least 8 characters.'
                     : 'Could not reach the server, try again.');
+        } finally {
+            setBusy(false);
         }
     }
 
-    if (!token) return <main><p>This link is incomplete. <Link to="/forgot-password">Ask for a new one</Link></p></main>;
-    if (done) return <main><h1>Password changed</h1><p>You were logged out everywhere. <Link to="/login">Log in</Link> with the new password.</p></main>;
-    return (
-        <main>
+    if (!token) {
+        return accountCard(
+            <>
+                <div className="acct-badge acct-badge--warn" aria-hidden="true">🔗</div>
+                <h1>This link is incomplete</h1>
+                <p className="acct-subtitle">Part of it got lost on the way.</p>
+                <p className="acct-text">Open the link from the email again, or ask for a new one.</p>
+                <Link to="/forgot-password" className="acct-btn acct-btn--red">Ask for a new link</Link>
+                <Link to="/login" className="acct-btn acct-btn--ghost">Back to log in</Link>
+            </>,
+        );
+    }
+    if (done) {
+        return accountCard(
+            <>
+                <div className="acct-badge acct-badge--ok" aria-hidden="true">🎉</div>
+                <h1>Password changed</h1>
+                <p className="acct-subtitle">All set. Time for a bite!</p>
+                <p className="acct-text">For your safety you were logged out on every device. Log in with the new password.</p>
+                <Link to="/login" className="acct-btn acct-btn--red">Log in</Link>
+            </>,
+        );
+    }
+    return accountCard(
+        <>
+            <div className="acct-badge acct-badge--warn" aria-hidden="true">🔑</div>
             <h1>Choose a new password</h1>
-            <form onSubmit={submit}>
-                <label>New password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} /></label>
-                <label>Again <input type="password" value={again} onChange={(e) => setAgain(e.target.value)} required minLength={8} /></label>
-                <button type="submit">Save</button>
-                {error && <p role="alert">{error}</p>}
+            <p className="acct-subtitle">At least 8 characters. Make it a tasty one.</p>
+            <form onSubmit={submit} className="acct-form">
+                <label className="acct-field">
+                    New password
+                    <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" minLength={8} />
+                </label>
+                <label className="acct-field">
+                    Again
+                    <PasswordInput value={again} onChange={setAgain} autoComplete="new-password" minLength={8} />
+                </label>
+                {error && <p className="acct-problem" role="alert">{error}</p>}
+                <button type="submit" className="acct-btn acct-btn--red" disabled={busy}>
+                    {busy ? 'Saving...' : 'Save the new password'}
+                </button>
             </form>
-            <p><Link to="/forgot-password">Ask for a new link</Link></p>
-        </main>
+            <Link to="/forgot-password" className="acct-btn acct-btn--ghost">Ask for a new link</Link>
+        </>,
+    );
+}
+
+// A password field with the show / hide button inside it (acct-password, acct-eye)
+function PasswordInput({ value, onChange, autoComplete, minLength }: {
+    value: string; onChange: (v: string) => void; autoComplete: string; minLength?: number;
+}) {
+    const [show, setShow] = useState(false);
+    return (
+        <span className="acct-password">
+            <input
+                type={show ? 'text' : 'password'}
+                autoComplete={autoComplete}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                required
+                minLength={minLength}
+            />
+            <button
+                type="button"
+                className="acct-eye"
+                aria-label={show ? 'Hide the password' : 'Show the password'}
+                aria-pressed={show}
+                onClick={() => setShow((v) => !v)}
+            >
+                {show ? '🙈' : '👁'}
+            </button>
+        </span>
     );
 }
 
@@ -255,39 +317,82 @@ export function ReapplyPage() {
     }
 
     if (done) {
-        return (
-            <main>
+        return accountCard(
+            <>
+                <div className="acct-badge acct-badge--ok" aria-hidden="true">📨</div>
                 <h1>Application sent again</h1>
-                <p>This is application {done.attemptNo} of {done.maxAttempts}. An admin reviews it; you can log in once it is approved.</p>
-                <p><Link to="/login">Back to log in</Link></p>
-            </main>
+                <p className="acct-subtitle">Fingers crossed!</p>
+                <ol className="acct-steps">
+                    <li className="is-done"><span aria-hidden="true">✓</span> Application {done.attemptNo} of {done.maxAttempts} sent</li>
+                    <li className="is-now"><span aria-hidden="true">2</span> An admin reviews it</li>
+                    <li><span aria-hidden="true">3</span> You log in once it is approved</li>
+                </ol>
+                <Link to="/login" className="acct-btn acct-btn--red">Back to log in</Link>
+            </>,
         );
     }
-    return (
-        <main>
+    return accountCard(
+        <>
+            <div className="acct-badge acct-badge--warn" aria-hidden="true">🔁</div>
             <h1>Send your application again</h1>
-            {state?.reason && <p>The admin wrote: <em>{state.reason}</em></p>}
-            <p>Fix what the admin asked for, then send it again. Your restaurant, opening hours and vehicle stay the same
-                unless you change them (owners can change the hours after approval). You can apply at most 3 times.</p>
-            <form onSubmit={submit}>
-                <label>Email <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-                <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
-                <label>
-                    Vehicle (couriers only)
-                    <select value={vehicle} onChange={(e) => setVehicle(e.target.value as typeof vehicle)}>
-                        <option value="">Keep the same</option>
-                        <option value="bike">Bike</option>
-                        <option value="scooter">Scooter</option>
-                        <option value="car">Car</option>
-                    </select>
+            <p className="acct-subtitle">Fix what the admin asked for, then send it again.</p>
+            {state?.reason && (
+                <blockquote className="acct-quote">
+                    <span className="acct-quote-label">The admin wrote</span>
+                    {state.reason}
+                </blockquote>
+            )}
+            <ul className="acct-facts">
+                <li className="acct-fact acct-fact--kept">
+                    <span className="acct-fact-icon" aria-hidden="true">✓</span>
+                    <span><strong>Kept:</strong> your restaurant, opening hours and vehicle, unless you change them
+                        (owners can change the hours after approval).</span>
+                </li>
+                <li className="acct-fact acct-fact--wait">
+                    <span className="acct-fact-icon" aria-hidden="true">!</span>
+                    <span><strong>At most 3</strong> applications per account.</span>
+                </li>
+            </ul>
+            <form onSubmit={submit} className="acct-form">
+                <label className="acct-field">
+                    Email
+                    <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </label>
-                <button type="submit" disabled={busy}>Send again</button>
-                {error && <p role="alert">{error}</p>}
+                <label className="acct-field">
+                    Password
+                    <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
+                </label>
+                <fieldset className="acct-vehicles">
+                    <legend>Vehicle <span className="acct-muted">(couriers only)</span></legend>
+                    {REAPPLY_VEHICLES.map((v) => (
+                        <label key={v.value} className="acct-vehicle">
+                            <input
+                                type="radio"
+                                name="reapply-vehicle"
+                                checked={vehicle === v.value}
+                                onChange={() => setVehicle(v.value)}
+                            />
+                            <span className="acct-vehicle-icon" aria-hidden="true">{v.icon}</span>
+                            {v.label}
+                        </label>
+                    ))}
+                </fieldset>
+                {error && <p className="acct-problem" role="alert">{error}</p>}
+                <button type="submit" className="acct-btn acct-btn--red" disabled={busy}>
+                    {busy ? 'Sending...' : 'Send again'}
+                </button>
             </form>
-            <p><Link to="/account/delete" state={{ email }}>Delete my account instead</Link></p>
-        </main>
+            <Link to="/account/delete" state={{ email }} className="acct-quiet">Delete my account instead</Link>
+        </>,
     );
 }
+
+const REAPPLY_VEHICLES: { value: '' | 'bike' | 'scooter' | 'car'; icon: string; label: string }[] = [
+    { value: '', icon: '↩', label: 'Keep' },
+    { value: 'bike', icon: '🚲', label: 'Bike' },
+    { value: 'scooter', icon: '🛵', label: 'Scooter' },
+    { value: 'car', icon: '🚗', label: 'Car' },
+];
 
 // ---------------------------------------------------------------- delete my account
 

@@ -1,0 +1,153 @@
+/* RoleGate: the loading / log in / wrong role card in front of the owner, courier and admin pages.
+   Background, font and padding come from .cartoon-page (index.css). Prefix gate-. */
+
+.gate-page {
+  --ink: #3a1a12;
+  --red: #e02f3c;
+  --red-hover: #f03b48;
+  --yellow: #ffcb45;
+  --cream: #fffaf0;
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.gate-card {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 48px;
+  padding: 26px 28px;
+  border: 3px solid var(--ink);
+  border-radius: 28px;
+  background: var(--cream);
+  box-shadow: 8px 8px 0 var(--ink);
+  text-align: center;
+}
+
+/* With a badge the card gets its round icon on the top edge */
+.gate-card:has(.gate-badge) {
+  padding-top: 0;
+}
+
+.gate-badge {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: -44px auto 8px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fff1c4 100%);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.gate-card h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.gate-text {
+  margin: 6px 0 18px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.gate-card .gate-text:last-child {
+  margin-bottom: 0;
+}
+
+/* "Loading..." */
+.gate-dots {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.gate-dots span {
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  animation: gate-bounce 1s ease-in-out infinite;
+}
+
+.gate-dots span:nth-child(2) { animation-delay: 0.15s; }
+.gate-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes gate-bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-8px); }
+}
+
+/* ---------- Buttons (the app's squishy pill) ---------- */
+
+.gate-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.gate-btn--red {
+  width: 100%;
+  padding: 10px 20px 8px;
+  background: var(--red);
+  color: #fff;
+  font-size: 1.15rem;
+  text-shadow: 1.5px 1.5px 0 var(--ink);
+}
+
+.gate-btn--red:hover {
+  transform: translate(-2px, -3px) rotate(-1deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--red-hover);
+}
+
+.gate-btn--ghost {
+  padding: 6px 20px 4px;
+  background: #fff;
+}
+
+.gate-btn--ghost:hover {
+  transform: translate(-2px, -3px) rotate(-2deg);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--yellow);
+}
+
+.gate-btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 0.05s;
+}
+
+.gate-btn:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-btn {
+    transition: none;
+  }
+
+  .gate-btn:hover {
+    transform: none;
+  }
+
+  .gate-dots span {
+    animation: none;
+  }
+}

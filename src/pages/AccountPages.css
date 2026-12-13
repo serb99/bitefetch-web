@@ -1,6 +1,5 @@
-/* Account pages (/account/delete, /activate, /forgot-password). Background, font and padding come from .cartoon-page (index.css);
-   the card follows the login page. Prefix acct-. The other pages in AccountPages.tsx (reset password,
-   reapply) are not styled yet. */
+/* Account pages (/account/delete, /activate, /forgot-password, /reset-password, /reapply). Background, font and padding
+   come from .cartoon-page (index.css); the card follows the login page. Prefix acct-. */
 
 .acct-page {
   --ink: #3a1a12;
@@ -138,18 +137,6 @@
 
 .acct-steps li.is-now span {
   background: var(--yellow);
-}
-
-/* Forgot password: where the link really goes in development */
-.acct-devnote {
-  display: inline-block;
-  margin: 0 0 4px;
-  padding: 2px 12px 0;
-  border: 2px dashed rgba(58, 26, 18, 0.35);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  opacity: 0.75;
 }
 
 /* a ghost pill placed above the red button instead of below it */
@@ -382,6 +369,117 @@
   outline-offset: 3px;
 }
 
+/* ---------- Reapply: the admin's reason, the vehicle tiles ---------- */
+
+/* The admin's reason as a yellow sticky note */
+.acct-quote {
+  margin: 0 0 16px;
+  padding: 10px 14px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 6px 16px 16px 16px;
+  background: #fff1c4;
+  box-shadow: 3px 3px 0 var(--ink);
+  text-align: left;
+  font-weight: 700;
+  transform: rotate(-0.6deg);
+}
+
+.acct-quote-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.acct-muted {
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.acct-vehicles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.acct-vehicles legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.acct-vehicle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.acct-vehicle input {
+  /* visually hidden, still focusable and read by screen readers */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.acct-vehicle-icon {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.acct-vehicle:hover {
+  background: #fff1cf;
+}
+
+.acct-vehicle:has(input:checked) {
+  background: var(--yellow);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -2px);
+}
+
+.acct-vehicle:has(input:focus-visible) {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
+/* "Delete my account instead": a quiet text link under the card's buttons */
+.acct-quiet {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--ink);
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.acct-quiet:hover {
+  color: var(--red);
+  opacity: 1;
+}
+
+.acct-quiet:focus-visible {
+  outline: 3px dashed var(--red);
+  outline-offset: 3px;
+}
+
 /* ---------- Problem box (the login page's red box) ---------- */
 
 .acct-problem {
@@ -471,8 +569,13 @@
 @media (prefers-reduced-motion: reduce) {
   .acct-btn,
   .acct-check,
-  .acct-confirm {
+  .acct-confirm,
+  .acct-vehicle {
     transition: none;
+  }
+
+  .acct-vehicle:has(input:checked) {
+    transform: none;
   }
 
   .acct-badge--bye,
