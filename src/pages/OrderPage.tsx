@@ -116,8 +116,10 @@ function OrderView({ orderId, initialClientSecret }: { orderId: string; initialC
         };
     }, [orderId, isActive, applyOrder, pollMs]);
 
-    // pending_payment → cancelled/expired: the server put the items back in the cart
-    // Reload the cart so the header badge and the cart page show them.
+    // The server put the items back in the cart (only into an empty one):
+    //   pending_payment → cancelled / expired (T5, T4), and → rejected (T7 restaurant reject, T8 accept timeout).
+    // Reload the cart so the header badge and the cart page show them. For rejected, any earlier status seen on
+    // this page counts (not only placed): a missed update could make the page jump from pending_payment to rejected.
     // Also: saw it change to delivered while the page was open → play the celebration (once).
     // An order that was already delivered when the page opened shows only the message.
     const previousStatus = useRef<OrderStatus | null>(null);
@@ -128,7 +130,10 @@ function OrderView({ orderId, initialClientSecret }: { orderId: string; initialC
         }
         const before = previousStatus.current;
         previousStatus.current = order.status;
-        if (before === 'pending_payment' && (order.status === 'cancelled' || order.status === 'expired')) {
+        const cartRestored =
+            (before === 'pending_payment' && (order.status === 'cancelled' || order.status === 'expired'))
+            || (before !== null && before !== 'rejected' && order.status === 'rejected');
+        if (cartRestored) {
             refreshCart().catch(() => {});
         }
         if (before !== null && before !== 'delivered' && order.status === 'delivered') {
